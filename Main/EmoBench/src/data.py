@@ -16,7 +16,9 @@ class DataLoader:
         self.client = model
         self.lang = lang
         self.task = task
-        prompts = load_yaml("src/configs/prompts.yaml")
+        
+        #file path change
+        prompts = load_yaml("content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
         self.prompt = prompts[self.task][self.lang]
         self.data_path = f"{data_path}/{task}.jsonl"
         self.eval_only = eval_only
@@ -29,7 +31,8 @@ class DataLoader:
         self.data = data[data["language"] == self.lang]
         print(f"> Loaded {self.task} ({self.lang}) with {len(self.data)} samples")
 
-        file_path = f"results/{self.task}/{self.client.model_name}.jsonl"
+        #file path change
+        file_path = f"content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
         if os.path.exists(file_path):
             data = pd.read_json(path_or_buf=file_path, lines=True, encoding="utf-8")
             data = data[data["lang"] == self.lang]
@@ -37,7 +40,8 @@ class DataLoader:
             self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
     def load_eval_results(self):
-        file_path = f"results/{self.task}/{self.client.model_name}.jsonl"
+        #file path change
+        file_path = f"content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
         if not os.path.exists(file_path):
             print("No results found! Please run generation first.")
         else:
