@@ -27,7 +27,7 @@ class LLM:
         self.use_cot = use_cot
         self.num_retries = num_retries
         #File path change
-        self.prompts = load_yaml("content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
+        self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
 
         if not eval_only:
             self.load_model()
