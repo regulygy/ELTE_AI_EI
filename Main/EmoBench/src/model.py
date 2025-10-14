@@ -40,7 +40,7 @@ class LLM:
         sys_prompt = self.prompts["sys"][lang]
         output_format = get_response_format(task, lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
         sys_prompt += output_format
-        if "qwen" in self.model_name.lower() and not (use_cot =self.use_cot or use_ecot=self.use_ecot):
+        if "qwen" in self.model_name.lower() and not (self.use_cot or self.use_ecot != ""):
             sys_prompt = "/no_think\n\n" + sys_prompt
         self.messages = [{"role": "system", "content": sys_prompt}]
     
@@ -75,7 +75,7 @@ class LLM:
                 if self.model_type == "HF":
                     response = self.client(
                         messages,
-                        max_new_tokens=2048 if (self.use_cot or self.use_ecot) else 50,
+                        max_new_tokens=2048 if (self.use_cot or self.use_ecot != "") else 50,
                         return_full_text=False,
                     )[0]
                     response = response["generated_text"]
