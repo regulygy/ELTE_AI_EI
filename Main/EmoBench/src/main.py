@@ -30,7 +30,14 @@ if __name__ == "__main__":
     parser.add_argument("--iter_num", type=int, default=3)
     parser.add_argument("--num_retries", type=int, default=5)
     parser.add_argument("--use_cot", action="store_true", default=False)
-    parser.add_argument("--eval_only", action="store_true", default=False)
+    parser.add_argument(
+        "--use_ecot",
+        type=str,
+        choices=["", "basic", "detailed", "structured"],  # Add your desired ECOT variations
+        default="",
+        help="ECOT prompt variation to use. Empty string means no ECOT."
+    )
+    parser.add_argument("--eval_only", type=int, default=0)
     args = parser.parse_args()
 
     # Initialize the LLM
