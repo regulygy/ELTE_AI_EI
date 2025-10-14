@@ -20,7 +20,7 @@ class DataLoader:
         #file path change
         prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
         self.prompt = prompts[self.task][self.lang]
-        self.data_path = f"{data_path}/{task}.jsonl"
+        self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.eval_only = eval_only
 
         if not eval_only:
