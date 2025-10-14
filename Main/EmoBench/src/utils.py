@@ -38,7 +38,8 @@ def parse_json_response(res):
 
 
 def get_response_format(task, lang, use_cot):
-    res_config = load_yaml("src/configs/response.yaml")
+    #File path change
+    res_config = load_yaml("content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
     res_format = """
 {statement}
 ```json
