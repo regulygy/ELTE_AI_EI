@@ -38,12 +38,12 @@ class LLM:
         self.task = task
         self.lang = lang
         sys_prompt = self.prompts["sys"][lang]
-        output_format = get_response_format(task, lang, use_cot=self.use_cot)
+        output_format = get_response_format(task, lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
         sys_prompt += output_format
-        if "qwen" in self.model_name.lower() and not self.use_cot:
+        if "qwen" in self.model_name.lower() and not (use_cot =self.use_cot or use_ecot=self.use_ecot):
             sys_prompt = "/no_think\n\n" + sys_prompt
         self.messages = [{"role": "system", "content": sys_prompt}]
-
+    
     def load_model(self):
         if self.model_type == "openai":
             self.client = ChatOpenAI(
