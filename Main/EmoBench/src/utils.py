@@ -48,30 +48,32 @@ def get_response_format(task, lang, use_cot, use_ecot):
     }}
 ``` 
     """
-    statement = res_config["cot"][lang] if use_cot else res_config["base"][lang]
-    conditions = res_config[task][lang]
-    if use_cot:
-        conditions = res_config["reasoning"][lang] + ",\n" + conditions
-
-    return res_format.format(statement=statement, conditions=conditions)
-
-    # Update statement selection logic for different ECOT variations
-    if use_ecot:  # If use_ecot is not empty string
-        if use_ecot not in res_config["ecot"]:
+        # Get statement based on mode
+    if use_ecot and use_ecot != "":
+        if use_ecot not in res_config['ecot']:
             raise ValueError(f"Unknown ECOT variation: {use_ecot}")
-        statement = res_config["ecot"][use_ecot][lang]
+        statement = res_config['ecot'][use_ecot][lang]
     elif use_cot:
-        statement = res_config["cot"][lang]
+        statement = res_config['cot'][lang]
     else:
-        statement = res_config["base"][lang]
+        statement = res_config['base'][lang]
     
+    # Get conditions
     conditions = res_config[task][lang]
-    if use_ecot:  # If use_ecot is not empty string
-        conditions = res_config["ecot_reasoning"][use_ecot][lang] + ",\n" + conditions
+    
+    # Add reasoning if needed
+    if use_ecot and use_ecot != "":
+        conditions = res_config['ecot_reasoning'][use_ecot][lang] + ",\n" + conditions
     elif use_cot:
-        conditions = res_config["reasoning"][lang] + ",\n" + conditions
+        conditions = res_config['reasoning'][lang] + ",\n" + conditions
     
     return res_format.format(statement=statement, conditions=conditions)
+
+except Exception as e:
+    print(f"Error in get_response_format: {str(e)}")
+    print(f"Current config sections: {list(res_config.keys()) if 'res_config' in locals() else 'No config loaded'}")
+    raise
+
 
 
 def save_gen_results(data, task, model_name):
