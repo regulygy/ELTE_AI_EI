@@ -33,3 +33,38 @@ reasoning:
     "reasoning": "<Step by step reasoning>"
   zh: |
     "reasoning": "<逐步推理>"
+
+ecot:
+  basic:
+    en:|
+     "Using basic enhanced chain of thought (ECOT) reasoning, analyze the situation step by step..."
+    zh:|
+     "使用基础增强思维链（ECOT）推理，逐步分析情况..."
+  detailed:
+    en:|
+     "Using detailed enhanced chain of thought (ECOT) reasoning, perform a comprehensive analysis..."
+    zh:|
+     "使用详细增强思维链（ECOT）推理，进行全面分析..."
+  structured:
+    en:|
+     "Using structured enhanced chain of thought (ECOT) reasoning, break down the analysis into key components..."
+    zh:|
+     "使用结构化增强思维链（ECOT）推理，将分析分解为关键组成部分..."
+
+ecot_reasoning:
+  basic:
+    en:|
+     "\"ecot_reasoning\": \"1. Initial observation\n2. Key emotional factors\n3. Conclusion\""
+    zh:|
+     "\"ecot_reasoning\": \"1. 初步观察\n2. 关键情感因素\n3. 结论\""
+  detailed:
+    en:|
+     "\"ecot_reasoning\": \"1. Context analysis\n2. Subject's perspective\n3. Emotional indicators\n4. Causal relationships\n5. Final assessment\""
+    zh:|
+     "\"ecot_reasoning\": \"1. 情境分析\n2. 主体视角\n3. 情感指标\n4. 因果关系\n5. 最终评估\""
+  structured:
+    en:|
+     "\"ecot_reasoning\": \"1. Situational Context:\n   * Environment\n   * Participants\n2. Emotional Analysis:\n   * Primary emotions\n   * Secondary reactions\n3. Reasoning Process:\n   * Evidence\n   * Interpretation\n4. Conclusion\""
+    zh:|
+     "\"ecot_reasoning\": \"1. 情境背景：\n   * 环境\n   * 参与者\n2. 情感分析：\n   * 主要情绪\n   * 次要反应\n3. 推理过程：\n   * 证据\n   * 解释\n4. 结论\""
+
