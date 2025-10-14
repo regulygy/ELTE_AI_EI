@@ -26,7 +26,8 @@ class LLM:
         self.device = device if device >= 0 else "cpu"
         self.use_cot = use_cot
         self.num_retries = num_retries
-        self.prompts = load_yaml("src/configs/prompts.yaml")
+        #File path change
+        self.prompts = load_yaml("content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
 
         if not eval_only:
             self.load_model()
