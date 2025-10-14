@@ -75,7 +75,7 @@ class LLM:
                 if self.model_type == "HF":
                     response = self.client(
                         messages,
-                        max_new_tokens=2048 if self.use_cot else 50,
+                        max_new_tokens=2048 if (self.use_cot or self.use_eco) else 50,
                         return_full_text=False,
                     )[0]
                     response = response["generated_text"]
