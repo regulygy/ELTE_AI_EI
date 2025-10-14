@@ -69,10 +69,10 @@ def get_response_format(task, lang, use_cot, use_ecot):
     
     return res_format.format(statement=statement, conditions=conditions)
 
-except Exception as e:
-    print(f"Error in get_response_format: {str(e)}")
-    print(f"Current config sections: {list(res_config.keys()) if 'res_config' in locals() else 'No config loaded'}")
-    raise
+    except Exception as e:
+        print(f"Error in get_response_format: {str(e)}")
+        print(f"Current config sections: {list(res_config.keys()) if 'res_config' in locals() else 'No config loaded'}")
+        raise
 
 
 
