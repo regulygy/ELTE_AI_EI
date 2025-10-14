@@ -23,7 +23,7 @@ if __name__ == "__main__":
         default="openai",
         choices=["openai", "openai-compatible", "HF"],
     )
-    parser.add_argument("--model_path", type=str, default="gpt-4o")
+    parser.add_argument("--model_path", type=str, default="gpt-5-nano")
     parser.add_argument("--lang", type=str, default="all", choices=LANGS + ["all"])
     parser.add_argument("--task", type=str, default="all", choices=TASKS + ["all"])
     parser.add_argument("--device", type=int, default=-1)
