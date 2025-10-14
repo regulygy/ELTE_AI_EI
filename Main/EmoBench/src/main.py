@@ -47,6 +47,7 @@ if __name__ == "__main__":
         num_retries=args.num_retries,
         device=args.device,
         use_cot=args.use_cot,
+        use_ecot = args.use_ecot,
         eval_only=args.eval_only,
     )
 
