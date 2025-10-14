@@ -18,6 +18,7 @@ class LLM:
         num_retries=5,
         device=-1,
         use_cot=False,
+        use_ecot= "",
         eval_only=False,
     ):
         self.model_type = model_type
@@ -25,6 +26,7 @@ class LLM:
         self.model_name = get_model_name(model_path)
         self.device = device if device >= 0 else "cpu"
         self.use_cot = use_cot
+        self.use_ecot = use_ecot  # Now stores the ECOT variation name
         self.num_retries = num_retries
         #File path change
         self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
