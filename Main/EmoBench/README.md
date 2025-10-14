@@ -63,6 +63,7 @@ The dataset includes **400 hand-crafted scenarios** in English and Chinese, stru
      --task ["EU", "EA", "all"]\
      --device [device] \
      [--use_cot] \
+     --use_ecot [check in response.yaml]
      [--eval_only]
    ```
 
@@ -77,6 +78,8 @@ The dataset includes **400 hand-crafted scenarios** in English and Chinese, stru
 `--device`: the ID of the GPU to run the model. Defaults to `-1` for `cpu`.
 
 `--use_cot`: enables chain-of-thought reasoning. Defaults to `False`.
+
+!!!!! adding use_ecot for emotional chain of thought!!!!!
 
 `--eval_only`: only evaluate results (without generation). Defaults to `False`.
 
