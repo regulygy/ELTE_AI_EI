@@ -35,65 +35,64 @@ reasoning:
     "reasoning": "<逐步推理>"
 
 ecot:
-  basic:
+  lazarus:
     en: |
-      Using basic enhanced chain of thought (ECOT) reasoning, analyze the situation step by step and provide the brief analysis portion (before the final answer).
+      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
+      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
+      Consider that humans process emotions on three levels:
+      Primary-process emotional feelings within mammalian brains - namely the experienced aspects of the unconditioned emotional brain systems (ie, “instinctual” integrative BrainMind systems) in action. From a philosophical point of view, they control “intentions-in-action.”
+      Secondary emotional processes that arise from simple emotional learning, such as classical and operant conditioning that has been well studied in animal models, especially FEAR conditioning.
+      Tertiary-process emotions are the intrapsychic ruminations and thoughts about one's lot in life. Such higherorder affective-cognitions that promote “intentions-toact” and are elaborated by medial-frontal regions, which can only be well studied in humans
+      The response should be in the following JSON format:
     zh: |
-      使用基础增强思维链（ECOT）推理，逐步分析情况，并提供简要的分析部分（在最终答案之前）。
-  detailed:
+  panksepp:
     en: |
-      Using detailed enhanced chain of thought (ECOT) reasoning, perform a comprehensive analysis, considering multiple perspectives and evidence, then give a concise final answer.
-    zh: |
-      使用详细增强思维链（ECOT）推理，进行全面分析，考虑多种视角和证据，然后给出简洁的最终答案。
-  structured:
+      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
+      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
+      Consider 
+      The response should be in the following JSON format:    zh: |
+  budha:
     en: |
-      Using structured enhanced chain of thought (ECOT) reasoning, break down the analysis into key components (context, emotions, evidence, alternatives) before arriving at the final answer.
+      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
+      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
+      Consider
+      The response should be in the following JSON format:
     zh: |
-      使用结构化增强思维链（ECOT）推理，将分析分解为关键组成部分（情境、情感、证据、备选方案），然后得出最终答案。
+  frankl:
+    en: |
+      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
+      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
+      Consider
+      The response should be in the following JSON format:
+    zh: |
+  ET:
+    en: |
+      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
+      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
+      Consider
+      The response should be in the following JSON format:
+    zh: |
+
+      
 
 ecot_reasoning:
-  basic:
+  lazarus:
     en: |
-      1. Initial observation
-      2. Key emotional factors
-      3. Conclusion
+      "<Step by step reasoning>"
     zh: |
-      1. 初步观察
-      2. 关键情感因素
-      3. 结论
-  detailed:
+  panksepp:
     en: |
-      1. Context analysis
-      2. Subject's perspective
-      3. Emotional indicators
-      4. Causal relationships
-      5. Final assessment
+      "<Step by step reasoning>"
     zh: |
-      1. 情境分析
-      2. 主体视角
-      3. 情感指标
-      4. 因果关系
-      5. 最终评估
-  structured:
+  budha:
     en: |
-      1. Situational Context:
-         * Environment
-         * Participants
-      2. Emotional Analysis:
-         * Primary emotions
-         * Secondary reactions
-      3. Reasoning Process:
-         * Evidence
-         * Interpretation
-      4. Conclusion
+      "<Step by step reasoning>"
     zh: |
-      1. 情境背景：
-         * 环境
-         * 参与者
-      2. 情感分析：
-         * 主要情绪
-         * 次要反应
-      3. 推理过程：
-         * 证据
-         * 解释
-      4. 结论
+  frankl:
+    en: |
+      "<Step by step reasoning>"
+    zh: |
+  ET:
+    en: |
+      "<Step by step reasoning>"
+    zh: |
