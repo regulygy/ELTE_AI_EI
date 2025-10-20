@@ -33,7 +33,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--use_ecot",
         type=str,
-        choices=["", "basic", "detailed", "structured"],  # Add your desired ECOT variations
+        choices=["", "lazarus", "panksepp", "budha", "frankl", "ET"],  # Add your desired ECOT variations
         default="",
         help="ECOT prompt variation to use. Empty string means no ECOT."
     )
