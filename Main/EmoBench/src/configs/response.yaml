@@ -36,35 +36,64 @@ reasoning:
 
 ecot:
   basic:
-    en:|
-     "Using basic enhanced chain of thought (ECOT) reasoning, analyze the situation step by step..."
-    zh:|
-     "使用基础增强思维链（ECOT）推理，逐步分析情况..."
+    en: |
+      Using basic enhanced chain of thought (ECOT) reasoning, analyze the situation step by step and provide the brief analysis portion (before the final answer).
+    zh: |
+      使用基础增强思维链（ECOT）推理，逐步分析情况，并提供简要的分析部分（在最终答案之前）。
   detailed:
-    en:|
-     "Using detailed enhanced chain of thought (ECOT) reasoning, perform a comprehensive analysis..."
-    zh:|
-     "使用详细增强思维链（ECOT）推理，进行全面分析..."
+    en: |
+      Using detailed enhanced chain of thought (ECOT) reasoning, perform a comprehensive analysis, considering multiple perspectives and evidence, then give a concise final answer.
+    zh: |
+      使用详细增强思维链（ECOT）推理，进行全面分析，考虑多种视角和证据，然后给出简洁的最终答案。
   structured:
-    en:|
-     "Using structured enhanced chain of thought (ECOT) reasoning, break down the analysis into key components..."
-    zh:|
-     "使用结构化增强思维链（ECOT）推理，将分析分解为关键组成部分..."
+    en: |
+      Using structured enhanced chain of thought (ECOT) reasoning, break down the analysis into key components (context, emotions, evidence, alternatives) before arriving at the final answer.
+    zh: |
+      使用结构化增强思维链（ECOT）推理，将分析分解为关键组成部分（情境、情感、证据、备选方案），然后得出最终答案。
 
 ecot_reasoning:
   basic:
-    en:|
-     "\"ecot_reasoning\": \"1. Initial observation\n2. Key emotional factors\n3. Conclusion\""
-    zh:|
-     "\"ecot_reasoning\": \"1. 初步观察\n2. 关键情感因素\n3. 结论\""
+    en: |
+      1. Initial observation
+      2. Key emotional factors
+      3. Conclusion
+    zh: |
+      1. 初步观察
+      2. 关键情感因素
+      3. 结论
   detailed:
-    en:|
-     "\"ecot_reasoning\": \"1. Context analysis\n2. Subject's perspective\n3. Emotional indicators\n4. Causal relationships\n5. Final assessment\""
-    zh:|
-     "\"ecot_reasoning\": \"1. 情境分析\n2. 主体视角\n3. 情感指标\n4. 因果关系\n5. 最终评估\""
+    en: |
+      1. Context analysis
+      2. Subject's perspective
+      3. Emotional indicators
+      4. Causal relationships
+      5. Final assessment
+    zh: |
+      1. 情境分析
+      2. 主体视角
+      3. 情感指标
+      4. 因果关系
+      5. 最终评估
   structured:
-    en:|
-     "\"ecot_reasoning\": \"1. Situational Context:\n   * Environment\n   * Participants\n2. Emotional Analysis:\n   * Primary emotions\n   * Secondary reactions\n3. Reasoning Process:\n   * Evidence\n   * Interpretation\n4. Conclusion\""
-    zh:|
-     "\"ecot_reasoning\": \"1. 情境背景：\n   * 环境\n   * 参与者\n2. 情感分析：\n   * 主要情绪\n   * 次要反应\n3. 推理过程：\n   * 证据\n   * 解释\n4. 结论\""
-
+    en: |
+      1. Situational Context:
+         * Environment
+         * Participants
+      2. Emotional Analysis:
+         * Primary emotions
+         * Secondary reactions
+      3. Reasoning Process:
+         * Evidence
+         * Interpretation
+      4. Conclusion
+    zh: |
+      1. 情境背景：
+         * 环境
+         * 参与者
+      2. 情感分析：
+         * 主要情绪
+         * 次要反应
+      3. 推理过程：
+         * 证据
+         * 解释
+      4. 结论
