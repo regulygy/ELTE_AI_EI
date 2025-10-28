@@ -84,7 +84,7 @@ def _ensure_results_dir(task, results_dir=None):
     Ensure the results directory for the given task exists and return its path.
     results_dir can be an absolute path; if None the DEFAULT_RESULTS_DIR is used.
     """
-    base = /content/results or DEFAULT_RESULTS_DIR
+    base = "/content/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     return file_dir
