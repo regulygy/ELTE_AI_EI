@@ -3,7 +3,7 @@ import json
 import yaml
 import string
 import pandas as pd
-from utils import load_yaml, save_gen_results, save_eval_results
+from utils import load_yaml, save_gen_results, save_eval_results, get_latest_run_file
 from tqdm.auto import tqdm
 
 letters = string.ascii_uppercase
@@ -31,22 +31,23 @@ class DataLoader:
         self.data = data[data["language"] == self.lang]
         print(f"> Loaded {self.task} ({self.lang}) with {len(self.data)} samples")
 
-        #file path change
-        file_path = f"/content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
-        if os.path.exists(file_path):
-            data = pd.read_json(path_or_buf=file_path, lines=True, encoding="utf-8")
+        # Look for the latest run file for this model and task (if any)
+        latest_file = get_latest_run_file(self.task, self.client.model_name)
+        if latest_file and os.path.exists(latest_file):
+            data = pd.read_json(path_or_buf=latest_file, lines=True, encoding="utf-8")
             data = data[data["lang"] == self.lang]
-            print(f"> Found checkpoint with {len(data)}/200 samples")
+            print(f"> Found checkpoint with {len(data)}/200 samples (from {os.path.basename(latest_file)})")
             self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
-    def load_eval_results(self):
-        #file path change
-        file_path = f"/content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
-        if not os.path.exists(file_path):
+   def load_eval_results(self):
+        # Look for latest run file for this model+task
+        latest_file = get_latest_run_file(self.task, self.client.model_name)
+        if not latest_file or not os.path.exists(latest_file):
             print("No results found! Please run generation first.")
+            return None
         else:
             responses = pd.read_json(
-                path_or_buf=file_path, lines=True, encoding="utf-8"
+                path_or_buf=latest_file, lines=True, encoding="utf-8"
             )
             responses = responses[responses["lang"] == self.lang]
             if len(responses) != 200:
@@ -54,6 +55,7 @@ class DataLoader:
                     f"> Results are not complete (n = {len(responses)}/200), you should run the model again for missing samples"
                 )
             return responses
+
 
     def rank_choices(self, choices):
         output = []
