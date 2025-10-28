@@ -46,6 +46,38 @@ def parse_json_response(res):
         print(f"Error parsing JSON response: {e}")
         return
 
+def get_response_format(task, lang, use_cot, use_ecot):
+    #File path change
+    res_config = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
+    res_format = """
+{statement}
+```json
+    {{
+    {conditions}
+    }}
+``` 
+    """
+        # Get statement based on mode
+    if use_ecot and use_ecot != "":
+        if use_ecot not in res_config['ecot']:
+            raise ValueError(f"Unknown ECOT variation: {use_ecot}")
+        statement = res_config['ecot'][use_ecot][lang]
+    elif use_cot:
+        statement = res_config['cot'][lang]
+    else:
+        statement = res_config['base'][lang]
+    
+    # Get conditions
+    conditions = res_config[task][lang]
+    
+    # Add reasoning if needed
+    if use_ecot and use_ecot != "":
+        conditions = res_config['ecot_reasoning'][use_ecot][lang] + ",\n" + conditions
+    elif use_cot:
+        conditions = res_config['reasoning'][lang] + ",\n" + conditions
+    
+    return res_format.format(statement=statement, conditions=conditions)
+
 
 def _ensure_results_dir(task, results_dir=None):
     """
