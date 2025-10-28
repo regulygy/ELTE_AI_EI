@@ -39,8 +39,8 @@ class DataLoader:
             print(f"> Found checkpoint with {len(data)}/200 samples (from {os.path.basename(latest_file)})")
             self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
-   def load_eval_results(self):
-        # Look for latest run file for this model+task
+    def load_eval_results(self):
+       # Look for latest run file for this model+task
         latest_file = get_latest_run_file(self.task, self.client.model_name)
         if not latest_file or not os.path.exists(latest_file):
             print("No results found! Please run generation first.")
