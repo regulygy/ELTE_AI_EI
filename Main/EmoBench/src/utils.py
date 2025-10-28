@@ -84,7 +84,7 @@ def _ensure_results_dir(task, results_dir=None):
     Ensure the results directory for the given task exists and return its path.
     results_dir can be an absolute path; if None the DEFAULT_RESULTS_DIR is used.
     """
-    base = "/content/results" or DEFAULT_RESULTS_DIR
+    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     return file_dir
@@ -97,7 +97,7 @@ def get_next_run_file(task, model_name, results_dir=None):
     Caches the selected filename for the lifetime of the process so repeated calls
     during a single run append to the same file. The cache key includes results_dir.
     """
-    key = (task, model_name, "/content/results" or DEFAULT_RESULTS_DIR)
+    key = (task, model_name, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
 
@@ -124,7 +124,7 @@ def get_latest_run_file(task, model_name, results_dir=None):
     or None if none found. Old non-numbered files (model_name.jsonl) are considered
     older (treated as serial 0).
     """
-    base = results_dir or DEFAULT_RESULTS_DIR
+    base = /content/ELTE_ECOT/results or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
         return None
@@ -162,7 +162,7 @@ def save_eval_results(results, task, lang, model_name, results_dir=None):
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
     """
-    base = results_dir or DEFAULT_RESULTS_DIR
+    base = /content/ELTE_ECOT/results or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
