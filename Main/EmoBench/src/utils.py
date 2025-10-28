@@ -124,7 +124,7 @@ def get_latest_run_file(task, model_name, results_dir=None):
     or None if none found. Old non-numbered files (model_name.jsonl) are considered
     older (treated as serial 0).
     """
-    base = /content/ELTE_ECOT/results or DEFAULT_RESULTS_DIR
+    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
         return None
@@ -162,7 +162,7 @@ def save_eval_results(results, task, lang, model_name, results_dir=None):
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
     """
-    base = /content/ELTE_ECOT/results or DEFAULT_RESULTS_DIR
+    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
