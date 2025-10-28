@@ -97,7 +97,7 @@ def get_next_run_file(task, model_name, results_dir=None):
     Caches the selected filename for the lifetime of the process so repeated calls
     during a single run append to the same file. The cache key includes results_dir.
     """
-    key = (task, model_name, /content/results or DEFAULT_RESULTS_DIR)
+    key = (task, model_name, "/content/results" or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
 
