@@ -15,7 +15,7 @@ from langchain_core.output_parsers import PydanticOutputParser
 _RUN_FILE_CACHE = {}
 
 # Default base results directory (can be overridden by RESULTS_DIR env var)
-DEFAULT_RESULTS_DIR = os.environ.get("RESULTS_DIR", "results")
+DEFAULT_RESULTS_DIR = "/content/results"
 
 
 def get_model_name(path):
@@ -84,7 +84,7 @@ def _ensure_results_dir(task, results_dir=None):
     Ensure the results directory for the given task exists and return its path.
     results_dir can be an absolute path; if None the DEFAULT_RESULTS_DIR is used.
     """
-    base = results_dir or DEFAULT_RESULTS_DIR
+    base = /content/results or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     return file_dir
@@ -97,7 +97,7 @@ def get_next_run_file(task, model_name, results_dir=None):
     Caches the selected filename for the lifetime of the process so repeated calls
     during a single run append to the same file. The cache key includes results_dir.
     """
-    key = (task, model_name, results_dir or DEFAULT_RESULTS_DIR)
+    key = (task, model_name, /content/results or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
 
