@@ -52,10 +52,12 @@ if __name__ == "__main__":
     )
 
     for task in TASKS if args.task == "all" else [args.task]:
+        use_cot=args.use_cot,
+        use_ecot = args.use_ecot
         for lang in LANGS if args.lang == "all" else [args.lang]:
             if not args.eval_only:
                 llm.init_prompt(task, lang)
-            dataloader = DataLoader(use_cot=args.use_cot, use_ecot=args.use_ecot,
+            dataloader = DataLoader(use_cot, use_ecot,
                 model=llm, task=task, lang=lang, eval_only=args.eval_only
             )
-            dataloader.iterate_samples(use_cot=args.use_cot, use_ecot=args.use_ecot)
+            dataloader.iterate_samples(use_cot,use_ecot)

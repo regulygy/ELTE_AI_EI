@@ -42,7 +42,7 @@ class DataLoader:
 
     def load_eval_results(self):
        # Look for latest run file for this model+task
-        latest_file = get_latest_run_file(self.task, self.client.model_name)
+        latest_file = get_latest_run_file(self.task, self.client.model_name, self.use_cot, self.use_ecot)
         if not latest_file or not os.path.exists(latest_file):
             print("No results found! Please run generation first.")
             return None
@@ -114,11 +114,12 @@ class DataLoader:
                     "answer": response.get("answer", ""),
                 }
 
-            save_gen_results(res, self.task, self.client.model_name, use_cot, use_ecot)
+            save_gen_results(res, self.task, self.client.model_name, self.use_cot, self.use_ecot)
 
     def evaluate_results(self):
+        latest_file = get_latest_run_file(self.task, self.client.model_name, self.use_cot, self.use_ecot)
         print(
-            f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}..."
+            f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
         )
         responses = self.load_eval_results()
         if responses is not None and len(responses):
@@ -139,4 +140,4 @@ class DataLoader:
 
             results["Overall"] = responses["accuracy"].mean()
 
-            save_eval_results(results, self.task, self.lang, self.client.model_name)
+            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
