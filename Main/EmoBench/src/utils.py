@@ -1,11 +1,9 @@
-# utils_v2.py
-# Utility helpers for v2 results handling (serial-numbered run files).
-# Place alongside the existing utils.py and import from data_v2.py.
 
 import os
 import re
 import yaml
 import json
+import argparse
 from tabulate import tabulate
 from datetime import datetime
 from pydantic import BaseModel, Field
@@ -58,7 +56,7 @@ def get_response_format(task, lang, use_cot, use_ecot):
 ``` 
     """
         # Get statement based on mode
-    if use_ecot and use_ecot != "":
+    if use_ecot and use_ecot != "None":
         if use_ecot not in res_config['ecot']:
             raise ValueError(f"Unknown ECOT variation: {use_ecot}")
         statement = res_config['ecot'][use_ecot][lang]
@@ -71,7 +69,7 @@ def get_response_format(task, lang, use_cot, use_ecot):
     conditions = res_config[task][lang]
     
     # Add reasoning if needed
-    if use_ecot and use_ecot != "":
+    if use_ecot and use_ecot != "None":
         conditions = res_config['ecot_reasoning'][use_ecot][lang] + ",\n" + conditions
     elif use_cot:
         conditions = res_config['reasoning'][lang] + ",\n" + conditions
@@ -90,14 +88,20 @@ def _ensure_results_dir(task, results_dir=None):
     return file_dir
 
 
-def get_next_run_file(task, model_name, results_dir=None):
+def get_next_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     """
     Pick and cache the next serial-numbered run filename for (task, model_name).
-    Example names: modelname_001.jsonl, modelname_002.jsonl, ...
+    Example names: modelname_version_001.jsonl, modelname_version_002.jsonl, ...
     Caches the selected filename for the lifetime of the process so repeated calls
     during a single run append to the same file. The cache key includes results_dir.
     """
-    key = (task, model_name, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
+    if use_ecot and use_ecot != "None":
+            version = f"{use_ecot}_"
+    elif use_cot:
+            version = f"cot_"
+    else:
+            version = ""
+    key = (task, model_name, version, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
 
@@ -105,18 +109,13 @@ def get_next_run_file(task, model_name, results_dir=None):
 
     # Find existing numbered runs
     nums = []
-    pattern = re.compile(rf"^{re.escape(model_name)}_(\d+)\.jsonl$")
+    pattern = re.compile(rf"^{re.escape(model_name)}_{re.escape(version)}(\d+)\.jsonl$")
     for fname in os.listdir(file_dir):
         m = pattern.match(fname)
         if m:
             nums.append(int(m.group(1)))
     next_serial = max(nums) + 1 if nums else 1
-    if use_ecot and use_ecot != "":
-        version = f"{use_ecot}_"
-    elif use_cot:
-        version = f"cot_"
-    else:
-        version = ""
+       
     filename = f"{model_name}_{version}{next_serial:03d}.jsonl"
     path = os.path.join(file_dir, filename)
 
@@ -151,12 +150,12 @@ def get_latest_run_file(task, model_name, results_dir=None):
     return os.path.join(file_dir, latest_fname)
 
 
-def save_gen_results(data, task, model_name, results_dir=None):
+def save_gen_results(data, task, model_name, use_cot, use_ecot, results_dir=None):
     """
     Append a single JSON object as a line to the run file selected by get_next_run_file.
     Ensures the results directory exists and uses utf-8 encoding.
     """
-    file_name = get_next_run_file(task, model_name, results_dir)
+    file_name = get_next_run_file(task, model_name, use_cot, use_ecot, results_dir)
 
     with open(file_name, "a+", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
