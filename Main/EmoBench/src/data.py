@@ -32,12 +32,12 @@ class DataLoader:
         print(f"> Loaded {self.task} ({self.lang}) with {len(self.data)} samples")
 
         # Look for the latest run file for this model and task (if any)
-        latest_file = get_latest_run_file(self.task, self.client.model_name)
-        if latest_file and os.path.exists(latest_file):
-            data = pd.read_json(path_or_buf=latest_file, lines=True, encoding="utf-8")
-            data = data[data["lang"] == self.lang]
-            print(f"> Found checkpoint with {len(data)}/200 samples (from {os.path.basename(latest_file)})")
-            self.data = self.data[~self.data["qid"].isin(data["qid"])]
+      #  latest_file = get_latest_run_file(self.task, self.client.model_name)
+       # if latest_file and os.path.exists(latest_file):
+        #    data = pd.read_json(path_or_buf=latest_file, lines=True, encoding="utf-8")
+         #   data = data[data["lang"] == self.lang]
+          #  print(f"> Found checkpoint with {len(data)}/200 samples (from {os.path.basename(latest_file)})")
+           # self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
     def load_eval_results(self):
        # Look for latest run file for this model+task
