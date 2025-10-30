@@ -3,7 +3,7 @@ import json
 import yaml
 import string
 import pandas as pd
-from utils import load_yaml, save_gen_results, save_eval_results
+from utils import load_yaml, save_gen_results, save_eval_results, get_latest_run_file
 from tqdm.auto import tqdm
 
 letters = string.ascii_uppercase
@@ -11,8 +11,7 @@ letters = string.ascii_uppercase
 
 class DataLoader:
     def __init__(
-        self, model=None, task="EU", lang="en", data_path="data", eval_only=False
-    ):
+        self, use_cot, use_ecot, model=None, task="EU", lang="en", data_path="data",  eval_only=False):
         self.client = model
         self.lang = lang
         self.task = task
@@ -22,6 +21,8 @@ class DataLoader:
         self.prompt = prompts[self.task][self.lang]
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.eval_only = eval_only
+        self.use_cot = use_cot
+        self.use_ecot = use_ecot    
 
         if not eval_only:
             self.load_samples()
@@ -31,22 +32,23 @@ class DataLoader:
         self.data = data[data["language"] == self.lang]
         print(f"> Loaded {self.task} ({self.lang}) with {len(self.data)} samples")
 
-        #file path change
-        file_path = f"/content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
-        if os.path.exists(file_path):
-            data = pd.read_json(path_or_buf=file_path, lines=True, encoding="utf-8")
-            data = data[data["lang"] == self.lang]
-            print(f"> Found checkpoint with {len(data)}/200 samples")
-            self.data = self.data[~self.data["qid"].isin(data["qid"])]
+        # Look for the latest run file for this model and task (if any)
+      #  latest_file = get_latest_run_file(self.task, self.client.model_name)
+       # if latest_file and os.path.exists(latest_file):
+        #    data = pd.read_json(path_or_buf=latest_file, lines=True, encoding="utf-8")
+         #   data = data[data["lang"] == self.lang]
+          #  print(f"> Found checkpoint with {len(data)}/200 samples (from {os.path.basename(latest_file)})")
+           # self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
     def load_eval_results(self):
-        #file path change
-        file_path = f"/content/ELTE_ECOT/Main/EmoBench/results/{self.task}/{self.client.model_name}.jsonl"
-        if not os.path.exists(file_path):
+       # Look for latest run file for this model+task
+        latest_file = get_latest_run_file(self.task, self.client.model_name)
+        if not latest_file or not os.path.exists(latest_file):
             print("No results found! Please run generation first.")
+            return None
         else:
             responses = pd.read_json(
-                path_or_buf=file_path, lines=True, encoding="utf-8"
+                path_or_buf=latest_file, lines=True, encoding="utf-8"
             )
             responses = responses[responses["lang"] == self.lang]
             if len(responses) != 200:
@@ -55,18 +57,19 @@ class DataLoader:
                 )
             return responses
 
+
     def rank_choices(self, choices):
         output = []
         for i, c in enumerate(choices):
             output.append(f"{letters[i]}) {c}")
         return "\n".join(output)
 
-    def iterate_samples(self):
+    def iterate_samples(self, use_cot, use_ecot):
         if not self.eval_only and len(self.data):
-            self.generate_responses()
+            self.generate_responses(use_cot, use_ecot)
         self.evaluate_results()
 
-    def generate_responses(self):
+    def generate_responses(self, use_cot, use_ecot):
         print(
             f"> Generating {self.task}-{self.lang} responses for {self.client.model_name}..."
         )
@@ -111,7 +114,7 @@ class DataLoader:
                     "answer": response.get("answer", ""),
                 }
 
-            save_gen_results(res, self.task, self.client.model_name)
+            save_gen_results(res, self.task, self.client.model_name, use_cot, use_ecot)
 
     def evaluate_results(self):
         print(

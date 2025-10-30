@@ -33,7 +33,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--use_ecot",
         type=str,
-        choices=["", "lazarus", "panksepp", "budha", "frankl", "ET"],  # Add your desired ECOT variations
+        choices=["None", "lazarus", "panksepp", "budha", "frankl", "ET"],  # Add your desired ECOT variations
         default="",
         help="ECOT prompt variation to use. Empty string means no ECOT."
     )
@@ -55,7 +55,7 @@ if __name__ == "__main__":
         for lang in LANGS if args.lang == "all" else [args.lang]:
             if not args.eval_only:
                 llm.init_prompt(task, lang)
-            dataloader = DataLoader(
+            dataloader = DataLoader(use_cot=args.use_cot, use_ecot=args.use_ecot,
                 model=llm, task=task, lang=lang, eval_only=args.eval_only
             )
-            dataloader.iterate_samples()
+            dataloader.iterate_samples(use_cot=args.use_cot, use_ecot=args.use_ecot)
