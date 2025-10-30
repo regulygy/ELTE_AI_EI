@@ -11,8 +11,7 @@ letters = string.ascii_uppercase
 
 class DataLoader:
     def __init__(
-        self, model=None, task="EU", lang="en", data_path="data", eval_only=False
-    ):
+        self, use_cot, use_ecot, model=None, task="EU", lang="en", data_path="data",  eval_only=False):
         self.client = model
         self.lang = lang
         self.task = task
@@ -22,6 +21,8 @@ class DataLoader:
         self.prompt = prompts[self.task][self.lang]
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.eval_only = eval_only
+        self.use_cot = use_cot
+        self.use_ecot = use_ecot    
 
         if not eval_only:
             self.load_samples()
@@ -63,12 +64,12 @@ class DataLoader:
             output.append(f"{letters[i]}) {c}")
         return "\n".join(output)
 
-    def iterate_samples(self):
+    def iterate_samples(self, use_cot, use_ecot):
         if not self.eval_only and len(self.data):
-            self.generate_responses()
+            self.generate_responses(use_cot, use_ecot)
         self.evaluate_results()
 
-    def generate_responses(self):
+    def generate_responses(self, use_cot, use_ecot):
         print(
             f"> Generating {self.task}-{self.lang} responses for {self.client.model_name}..."
         )
@@ -113,7 +114,7 @@ class DataLoader:
                     "answer": response.get("answer", ""),
                 }
 
-            save_gen_results(res, self.task, self.client.model_name)
+            save_gen_results(res, self.task, self.client.model_name, use_cot, use_ecot)
 
     def evaluate_results(self):
         print(
