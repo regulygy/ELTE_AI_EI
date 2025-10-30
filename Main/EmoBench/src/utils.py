@@ -15,7 +15,7 @@ from langchain_core.output_parsers import PydanticOutputParser
 _RUN_FILE_CACHE = {}
 
 # Default base results directory (can be overridden by RESULTS_DIR env var)
-DEFAULT_RESULTS_DIR = "/content/results"
+DEFAULT_RESULTS_DIR = "/content/ELTE_ECOT/results"
 
 
 def get_model_name(path):
@@ -111,7 +111,12 @@ def get_next_run_file(task, model_name, results_dir=None):
         if m:
             nums.append(int(m.group(1)))
     next_serial = max(nums) + 1 if nums else 1
-    filename = f"{model_name}_{next_serial:03d}.jsonl"
+    if --use_cot:
+        ncot = cot
+    else:
+         ncot = ""   
+    version = f"{use_ecot} + {ncot}"
+    filename = f"{model_name}_{version}_{next_serial:03d}.jsonl"
     path = os.path.join(file_dir, filename)
 
     _RUN_FILE_CACHE[key] = path
