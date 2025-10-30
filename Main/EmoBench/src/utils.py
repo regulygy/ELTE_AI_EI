@@ -111,12 +111,13 @@ def get_next_run_file(task, model_name, results_dir=None):
         if m:
             nums.append(int(m.group(1)))
     next_serial = max(nums) + 1 if nums else 1
-    if --use_cot:
-        ncot = cot
+    if use_ecot and use_ecot != "":
+        version = f"{use_ecot}_"
+    elif use_cot:
+        version = f"cot_"
     else:
-         ncot = ""   
-    version = f"{use_ecot} + {ncot}"
-    filename = f"{model_name}_{version}_{next_serial:03d}.jsonl"
+        version = ""
+    filename = f"{model_name}_{version}{next_serial:03d}.jsonl"
     path = os.path.join(file_dir, filename)
 
     _RUN_FILE_CACHE[key] = path
