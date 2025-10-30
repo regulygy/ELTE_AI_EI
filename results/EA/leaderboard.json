@@ -1,0 +1,11 @@
+{
+  "/content/ELTE_ECOT/results/EA/gpt-5-nano_lazarus_001.jsonl": {
+    "en": {
+      "Personal-Others": 0.58,
+      "Personal-Self": 0.72,
+      "Social-Others": 0.68,
+      "Social-Self": 0.78,
+      "Overall": 0.69
+    }
+  }
+}

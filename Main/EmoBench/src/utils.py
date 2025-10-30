@@ -118,24 +118,31 @@ def get_next_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
        
     filename = f"{model_name}_{version}{next_serial:03d}.jsonl"
     path = os.path.join(file_dir, filename)
+    run_name = filename
 
     _RUN_FILE_CACHE[key] = path
     return path
 
 
-def get_latest_run_file(task, model_name, results_dir=None):
+def get_latest_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     """
     Return the path to the latest (highest-serial) run file for a model in a task folder,
     or None if none found. Old non-numbered files (model_name.jsonl) are considered
     older (treated as serial 0).
     """
+    if use_ecot and use_ecot != "None":
+            version = f"{use_ecot}_"
+    elif use_cot:
+            version = f"cot_"
+    else:
+            version = ""
     base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
         return None
 
     candidates = []
-    numbered_pattern = re.compile(rf"^{re.escape(model_name)}_(\d+)\.jsonl$")
+    numbered_pattern = re.compile(rf"^{re.escape(model_name)}_{re.escape(version)}(\d+)\.jsonl$")
     for fname in os.listdir(file_dir):
         m = numbered_pattern.match(fname)
         if m:
@@ -162,19 +169,19 @@ def save_gen_results(data, task, model_name, use_cot, use_ecot, results_dir=None
         f.write("\n")
 
 
-def save_eval_results(results, task, lang, model_name, results_dir=None):
+def save_eval_results(results, use_cot, use_ecot, task, lang, model_name,  results_dir=None):
     """
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
     """
-    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
+    base = "/content/ELTE_ECOT/results"
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
-
+    run_name= get_latest_run_file(task, model_name, use_cot, use_ecot)
     if not os.path.exists(file_name):
         with open(file_name, "w", encoding="utf-8") as f:
-            json.dump({model_name: {lang: results}}, f, ensure_ascii=False, indent=2)
+            json.dump({run_name: {lang: results}}, f, ensure_ascii=False, indent=2)
     else:
         with open(file_name, "r", encoding="utf-8") as fh:
             data = json.load(fh)

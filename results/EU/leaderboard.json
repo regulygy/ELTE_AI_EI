@@ -1,0 +1,11 @@
+{
+  "/content/ELTE_ECOT/results/EU/gpt-5-nano_lazarus_001.jsonl": {
+    "en": {
+      "complex_emotions": 0.5714285714285714,
+      "emotional_cues": 0.5,
+      "personal_beliefs_and_experiences": 0.5,
+      "perspective_taking": 0.23880597014925373,
+      "Overall": 0.43
+    }
+  }
+}
