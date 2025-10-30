@@ -69,7 +69,9 @@ ecot:
     en: |
       Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
       Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
-      Consider
+      Consider two main factors: the situation, and affective cues. 
+      Concretely, try to understand the situation first. Process lower-level situational cues and estimate the agent’s mental state. Consider for this the deductive reasoning the agent itself is performing right now, and the agent’s associations with relevant stimuli. You can process lower-level situational cues that are present, according to automatic response patterns, whereas higher-level situational cues should be connected to the agent’s beliefs, knowledge and percept.  
+
       The response should be in the following JSON format:
     zh: |
 
