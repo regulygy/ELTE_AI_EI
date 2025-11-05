@@ -7,5 +7,14 @@
       "Social-Self": 0.78,
       "Overall": 0.69
     }
+  },
+  "gpt-5-nano COT no prompt": {
+    "en": {
+      "Personal-Others": 0.64,
+      "Personal-Self": 0.7,
+      "Social-Others": 0.72,
+      "Social-Self": 0.76,
+      "Overall": 0.705
+    }
   }
 }
