@@ -178,9 +178,9 @@ def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, eval_o
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
-			if eval_only 
+			if eval_only: 
 				run_name= get_latest_run_file(task, model_name, use_cot, use_ecot)
-			else     
+			else:     
 				run_name= get_next_run_file(task, model_name, use_cot, use_ecot, results_dir)
     if not os.path.exists(file_name):
         with open(file_name, "w", encoding="utf-8") as f:
