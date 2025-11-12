@@ -178,18 +178,18 @@ def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, eval_o
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
-			if eval_only: 
-				run_name= get_latest_run_file(task, model_name, use_cot, use_ecot)
-			else:     
-				run_name= get_next_run_file(task, model_name, use_cot, use_ecot, results_dir)
+	if eval_only: 
+		run_name= get_latest_run_file(task, model_name, use_cot, use_ecot)
+	else:     
+		run_name= get_next_run_file(task, model_name, use_cot, use_ecot, results_dir)
     if not os.path.exists(file_name):
         with open(file_name, "w", encoding="utf-8") as f:
             json.dump({run_name: {lang: results}}, f, ensure_ascii=False, indent=2)
     else:
         with open(file_name, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        data[model_name] = data.get(run_name, {})
-        data[model_name][lang] = results
+        data[run_name] = data.get(run_name, {})
+        data[run_name][lang] = results
         with open(file_name, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
