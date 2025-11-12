@@ -1,1 +1,141 @@
+import os
+import yaml
+import json
+from utils import load_yaml
+from pathlib import Path
+import re
+from datetime import datetime
+import pandas as pd
 
+
+class Batch:
+  
+    def __init__(self, use_cot, use_ecot,
+               model_type ="openai",
+               model_path= "gpt-5-nano", 
+               task="all", 
+               lang="en", 
+               data_path="data",  
+               eval_only=False ):
+  
+        self.use_cot = use_cot
+        self.use_ecot = use_ecot
+        self.model_type = model_type
+        self.model_path = model_path
+        self.task = task 
+        self.lang= lang
+        self.eval_only = eval_only
+        
+        self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
+        self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
+        self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
+        self.EA_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
+        self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
+        
+    def batch_naming(self) -> str:
+        #create a new 
+        timestamp = datetime.now().strftime("%Y-%m-%d %H_%M_%S")
+        if self.use_ecot != "None":
+            version = f"{self.use_ecot}_"
+        elif self.use_cot == True:
+            version = f"cot_"
+        else:
+            version = "base"
+        batch_name="_".join({self.model_path},{self.lang},{version},{timestamp})
+        batch_dir = os.path.join("/content/ELTE_ECOT/batches",{batch_name},".jsonl")
+        #create the yaml file
+        batch_dir.open("a").close()
+        print(f"JSONL file ready at: {batch_dir}")
+
+        return batch_dir
+    
+
+  
+    def write_batch(self) -> None:
+
+        batch_dir = self.batch_naming() 
+
+        for i in range (1, 201): #first EU tasks (EA later)
+            qid=i
+
+            df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
+            map_scenario = (df.set_index(["qid", "language"])["scenario"].to_dict())
+            map_subject = (df.set_indx(["qid", "language"])["subject"].to_dict())
+            map_emotion_choices = (df.set_indx(["qid", "language"])["emotion_choices"].to_dict())
+            map_cause_choices = (df.set_indx(["qid", "language"])["cause_choices"].to_dict())            
+
+            scenario = map_scenario.get((i, "{self.lang}"))
+            subject = map_subject.get((i, "{self.lang}"))
+            emotion_choices = map_emotion_choices.get((i, "{self.lang}"))
+            cause_choices = map_cause_choices.get((i, "{self.lang}"))
+            
+
+            if self.use_ecot != "None":
+                reson = self.responses["reasoning"][{self.lang}]
+                subver = self.use_ecot
+                ver = "ecot"
+            elif self.use_cot :
+                reson = self.responses["reasoning"][{self.lang}]
+                ver = "cot"
+                subver = None
+            elif self.use_ecot == "None" and self.use_cot == False :
+                reson = ""
+                ver = "base"
+                subver = None
+            
+            qformat= self.responses["EU"]["en"]
+            COT = self.responses[{ver}][{subver}][{self.lang}]
+
+            sys_prompt =  self.prompts["sys"][self.lang]
+
+            task_prompt = " ".join({scenario},
+                                f"## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emotion_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2:"
+                                ,{cause_choices},{COT}, {reson}, {qformat})
+
+            line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
+            with open("{batch_dir}", "a", encoding="utf-8") as f:
+                json.dump(line, f, ensure_ascii=False)
+                f.write("\n")
+
+        
+        for i in range (1, 201): #now EA tasks 
+            qid=i
+            df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
+            map_scenario = (df.set_index(["qid", "language"])["scenario"].to_dict())
+            map_subject = (df.set_indx(["qid", "language"])["subject"].to_dict())
+            map_choices = (df.set_indx(["qid", "language"])["choices"].to_dict())
+            map_qtype = (df.set_indx(["qid", "language"])["question type"].to_dict())            
+
+            scenario = map_scenario.get((i, "{self.lang}"))
+            subject = map_subject.get((i, "{self.lang}"))
+            choices = map_choices.get((i, "{self.lang}"))
+            q_type = map_qtype.get((i, "{self.lang}"))
+
+            if self.use_ecot != "None":
+                reson = self.responses["reasoning"][{self.lang}]
+                subver = self.use_ecot
+                ver = "ecot"
+            elif self.use_cot :
+                reson = self.responses["reasoning"][{self.lang}]
+                ver = "cot"
+                subver = None
+            elif self.use_ecot == "None" and self.use_cot == False :
+                reson = ""
+                ver = "base"
+                subver = None
+            
+            qformat= self.responses["EA"]["en"]
+            COT = self.responses[{ver}][{subver}][{self.lang}]
+
+            sys_prompt =  self.prompts["sys"][self.lang]
+
+            task_prompt = " ".join({scenario},
+                                f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices}"
+                                ,{COT}, {reson}, {qformat})
+
+            line=f'{{"custom_id": "EA_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
+            with open("{batch_dir}", "a", encoding="utf-8") as f:
+                json.dump(line, f, ensure_ascii=False)
+                f.write("\n")
+
+          print("batch finished, please check before uploading")
