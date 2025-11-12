@@ -73,11 +73,11 @@ class Batch:
             
 
             if self.use_ecot != "None":
-                reson = self.responses["reasoning"][{self.lang}]
+                reson = self.responses["reasoning"][self.lang]
                 subver = self.use_ecot
                 ver = "ecot"
             elif self.use_cot :
-                reson = self.responses["reasoning"][{self.lang}]
+                reson = self.responses["reasoning"][self.lang]
                 ver = "cot"
                 subver = None
             elif self.use_ecot == "None" and self.use_cot == False :
@@ -86,7 +86,7 @@ class Batch:
                 subver = None
             
             qformat= self.responses["EU"]["en"]
-            COT = self.responses[{ver}][{subver}][{self.lang}]
+            COT = self.responses[ver][subver][self.lang]
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
@@ -114,11 +114,11 @@ class Batch:
             q_type = map_qtype.get((i, "{self.lang}"))
 
             if self.use_ecot != "None":
-                reson = self.responses["reasoning"][{self.lang}]
+                reson = self.responses["reasoning"][self.lang]
                 subver = self.use_ecot
                 ver = "ecot"
             elif self.use_cot :
-                reson = self.responses["reasoning"][{self.lang}]
+                reson = self.responses["reasoning"][self.lang]
                 ver = "cot"
                 subver = None
             elif self.use_ecot == "None" and self.use_cot == False :
@@ -127,7 +127,7 @@ class Batch:
                 subver = None
             
             qformat= self.responses["EA"]["en"]
-            COT = self.responses[{ver}][{subver}][{self.lang}]
+            COT = self.responses[ver][subver][self.lang]
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
