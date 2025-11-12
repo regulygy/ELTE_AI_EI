@@ -66,10 +66,10 @@ class Batch:
             map_emotion_choices = (df.set_index(["qid", "language"])["emotion_choices"].to_dict())
             map_cause_choices = (df.set_index(["qid", "language"])["cause_choices"].to_dict())            
 
-            scenario = map_scenario.get((i, {self.lang}))
-            subject = map_subject.get((i, {self.lang}))
-            emotion_choices = map_emotion_choices.get((i, {self.lang}))
-            cause_choices = map_cause_choices.get((i, {self.lang}))
+            scenario = map_scenario.get(i, {self.lang})
+            subject = map_subject.get(i, {self.lang})
+            emotion_choices = map_emotion_choices.get(i, {self.lang})
+            cause_choices = map_cause_choices.get(i, {self.lang})
             
 
             if self.use_ecot != "None":
@@ -109,10 +109,10 @@ class Batch:
             map_choices = (df.set_index(["qid", "language"])["choices"].to_dict())
             map_qtype = (df.set_index(["qid", "language"])["question type"].to_dict())            
 
-            scenario = map_scenario.get((i, {self.lang}))
-            subject = map_subject.get((i, {self.lang}))
-            choices = map_choices.get((i, {self.lang}))
-            q_type = map_qtype.get((i, {self.lang}))
+            scenario = map_scenario.get(i, {self.lang})
+            subject = map_subject.get(i, {self.lang})
+            choices = map_choices.get(i, {self.lang})
+            q_type = map_qtype.get(i, {self.lang})
 
             if self.use_ecot != "None":
                 reson = self.responses["reasoning"][self.lang]
