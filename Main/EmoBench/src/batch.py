@@ -93,9 +93,7 @@ class Batch:
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
-            task_prompt = f"{scenario}, 
-                                ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emotion_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2:
-                                {cause_choices}; {COT};  {reson};  {qformat}""
+            task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emotion_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {cause_choices}; {COT};  {reson};  {qformat} "
 
             line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open("{batch_dir}", "a", encoding="utf-8") as f:
@@ -137,9 +135,7 @@ class Batch:
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
-            task_prompt = f"{scenario},
-                                ## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices}
-                                {COT}; {reson}; {qformat}""
+            task_prompt = f"{scenario}, ## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{COT}; {reson}; {qformat}"
 
             line=f'{{"custom_id": "EA_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open("{batch_dir}", "a", encoding="utf-8") as f:
