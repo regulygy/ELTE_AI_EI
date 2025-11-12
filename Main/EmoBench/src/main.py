@@ -34,7 +34,7 @@ if __name__ == "__main__":
         "--use_ecot",
         type=str,
         choices=["None", "lazarus", "panksepp", "budha", "frankl", "ET"],  # Add your desired ECOT variations
-        default="",
+        default="None",
         help="ECOT prompt variation to use. Empty string means no ECOT."
     )
     parser.add_argument("--eval_only", type=int, default=0)
