@@ -138,4 +138,4 @@ class Batch:
                 json.dump(line, f, ensure_ascii=False)
                 f.write("\n")
 
-          print("batch finished, please check before uploading")
+        print("batch finished, please check before uploading, check check")
