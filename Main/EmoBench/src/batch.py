@@ -86,7 +86,10 @@ class Batch:
                 subver = None
             
             qformat= self.responses["EU"]["en"]
-            COT = self.responses[ver][subver][self.lang]
+            if subver != None :
+                COT = self.responses[ver][subver][self.lang]
+            elif subver == None :
+                COT = self.responses[ver][self.lang]
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
