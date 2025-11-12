@@ -62,9 +62,9 @@ class Batch:
 
             df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
             map_scenario = (df.set_index(["qid", "language"])["scenario"].to_dict())
-            map_subject = (df.set_indx(["qid", "language"])["subject"].to_dict())
-            map_emotion_choices = (df.set_indx(["qid", "language"])["emotion_choices"].to_dict())
-            map_cause_choices = (df.set_indx(["qid", "language"])["cause_choices"].to_dict())            
+            map_subject = (df.set_index(["qid", "language"])["subject"].to_dict())
+            map_emotion_choices = (df.set_index(["qid", "language"])["emotion_choices"].to_dict())
+            map_cause_choices = (df.set_index(["qid", "language"])["cause_choices"].to_dict())            
 
             scenario = map_scenario.get((i, "{self.lang}"))
             subject = map_subject.get((i, "{self.lang}"))
@@ -104,9 +104,9 @@ class Batch:
             qid=i
             df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
             map_scenario = (df.set_index(["qid", "language"])["scenario"].to_dict())
-            map_subject = (df.set_indx(["qid", "language"])["subject"].to_dict())
-            map_choices = (df.set_indx(["qid", "language"])["choices"].to_dict())
-            map_qtype = (df.set_indx(["qid", "language"])["question type"].to_dict())            
+            map_subject = (df.set_index(["qid", "language"])["subject"].to_dict())
+            map_choices = (df.set_index(["qid", "language"])["choices"].to_dict())
+            map_qtype = (df.set_index(["qid", "language"])["question type"].to_dict())            
 
             scenario = map_scenario.get((i, "{self.lang}"))
             subject = map_subject.get((i, "{self.lang}"))
