@@ -43,10 +43,10 @@ class Batch:
             version = "base"
         batch_name = f"{self.model_path}_{self.lang}_{version}_{timestamp}.jsonl"
         batches_dir = "/content/ELTE_ECOT/batches/"
-        batch_dir = os.path.join(batches_dir,batch_name)
+        batch_dir = os.path.join(batches_dir, batch_name)
         #create the yaml file
         os.makedirs(batches_dir, exist_ok=True)
-        batch_dir.open("a").close()
+        open(batch_dir, "a").close()
         print(f"JSONL file ready at: {batch_dir}")
 
         return batch_dir
