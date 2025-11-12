@@ -44,13 +44,14 @@ if __name__ == "__main__":
 
     # branch in local vs batch creation
     if args.create_batch and not args.eval_only:
-        batch = Batch(use_cot, use_ecot,
-               model_type =args.model_type,
-               model_path= args.model_path, 
-               task=args.task, 
-               lang=args.lang, 
-               data_path="data",  
-               eval_only=args.eval_only)
+        batch = Batch(use_cot=arg.use_cot,
+            use_ecot= args.use_ecot,
+            model_type =args.model_type,
+            model_path= args.model_path, 
+            task=args.task, 
+            lang=args.lang, 
+            data_path="data",  
+            eval_only=args.eval_only)
         batch.write_batch()
     elif args.create.batch and args.eval_only :
         #run batch eval 
