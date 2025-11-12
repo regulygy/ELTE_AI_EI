@@ -44,7 +44,7 @@ if __name__ == "__main__":
 
     # branch in local vs batch creation
     if args.create_batch and not args.eval_only:
-        batch = Batch(use_cot=arg.use_cot,
+        batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
             model_type =args.model_type,
             model_path= args.model_path, 
