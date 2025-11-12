@@ -61,15 +61,13 @@ class Batch:
             qid=i
 
             df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
-            map_scenario = df.set_index(["qid", "language"])["scenario"].to_dict()
-            map_subject = (df.set_index(["qid", "language"])["subject"].to_dict())
-            map_emotion_choices = (df.set_index(["qid", "language"])["emotion_choices"].to_dict())
-            map_cause_choices = (df.set_index(["qid", "language"])["cause_choices"].to_dict())            
+            mi = df.set_index(["qid", "language"])
+            scenario = mi.at[(i, self.lang), "scenario"]
+            subject  = mi.at[(i, self.lang), "subject"]
+            emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
+            cause_choices = mi.at[(i, self.lang), "cause_choices"]            
 
-            scenario = map_scenario.get(i, self.lang)
-            subject = map_subject.get(i, self.lang)
-            emotion_choices = map_emotion_choices.get(i, self.lang)
-            cause_choices = map_cause_choices.get(i, self.lang)
+           
             
 
             if self.use_ecot != "None":
@@ -104,15 +102,11 @@ class Batch:
         for i in range (1, 201): #now EA tasks 
             qid=i
             df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
-            map_scenario = (df.set_index(["qid", "language"])["scenario"].to_dict())
-            map_subject = (df.set_index(["qid", "language"])["subject"].to_dict())
-            map_choices = (df.set_index(["qid", "language"])["choices"].to_dict())
-            map_qtype = (df.set_index(["qid", "language"])["question type"].to_dict())            
-
-            scenario = map_scenario.get(i, self.lang)
-            subject = map_subject.get(i, self.lang)
-            choices = map_choices.get(i, self.lang)
-            q_type = map_qtype.get(i, self.lang)
+            mi = df.set_index(["qid", "language"])
+            scenario = mi.at[(i, self.lang), "scenario"]
+            subject  = mi.at[(i, self.lang), "subject"]
+            choices  = mi.at[(i, self.lang), "choices"]
+            q_type   = mi.at[(i, self.lang), "question type"]
 
             if self.use_ecot != "None":
                 reson = self.responses["reasoning"][self.lang]
