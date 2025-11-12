@@ -3,6 +3,7 @@ import numpy as np
 from random import seed
 from data import DataLoader
 from model import LLM
+from batch import Batch
 
 # Set random seeds for reproducibility
 seed(1234)
@@ -29,6 +30,7 @@ if __name__ == "__main__":
     parser.add_argument("--device", type=int, default=-1)
     parser.add_argument("--iter_num", type=int, default=3)
     parser.add_argument("--num_retries", type=int, default=5)
+    parser.add_argument("--create_batch", action="store_true", default=False)
     parser.add_argument("--use_cot", action="store_true", default=False)
     parser.add_argument(
         "--use_ecot",
@@ -40,24 +42,31 @@ if __name__ == "__main__":
     parser.add_argument("--eval_only", type=int, default=0)
     args = parser.parse_args()
 
-    # Initialize the LLM
-    llm = LLM(
-        model_type=args.model_type,
-        model_path=args.model_path,
-        num_retries=args.num_retries,
-        device=args.device,
-        use_cot=args.use_cot,
-        use_ecot = args.use_ecot,
-        eval_only=args.eval_only,
-    )
+    # branch in local vs batch creation
+    if args.create_batch and not args.eval_only:
+        write_batch()
+    elif args.create.batch and args.eval_only :
+        #run batch eval 
+        print("batch eval development in progress please contact hell for warm tea")
 
-    for task in TASKS if args.task == "all" else [args.task]:
-        use_cot=args.use_cot,
-        use_ecot = args.use_ecot
-        for lang in LANGS if args.lang == "all" else [args.lang]:
-            if not args.eval_only:
-                llm.init_prompt(task, lang)
-            dataloader = DataLoader(use_cot, use_ecot,
-                model=llm, task=task, lang=lang, eval_only=args.eval_only
-            )
-            dataloader.iterate_samples(use_cot,use_ecot)
+    else:
+    # Initialize the LLM
+        llm = LLM(
+            model_type=args.model_type,
+            model_path=args.model_path,
+            num_retries=args.num_retries,
+            device=args.device,
+            use_cot=args.use_cot,
+            use_ecot = args.use_ecot,
+            eval_only=args.eval_only,
+        )
+        for task in TASKS if args.task == "all" else [args.task]:
+            use_cot=args.use_cot,
+            use_ecot = args.use_ecot
+            for lang in LANGS if args.lang == "all" else [args.lang]:
+                if not args.eval_only:
+                    llm.init_prompt(task, lang)
+                dataloader = DataLoader(use_cot, use_ecot,
+                    model=llm, task=task, lang=lang, eval_only=args.eval_only
+                )
+                dataloader.iterate_samples(use_cot,use_ecot)
