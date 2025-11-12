@@ -39,12 +39,19 @@ if __name__ == "__main__":
         default="None",
         help="ECOT prompt variation to use. Empty string means no ECOT."
     )
-    parser.add_argument("--eval_only", type=int, default=0)
+    parser.add_argument("--eval_only", action="store_true", default=False)
     args = parser.parse_args()
 
     # branch in local vs batch creation
     if args.create_batch and not args.eval_only:
-        write_batch()
+        batch = Batch(use_cot, use_ecot,
+               model_type =args.model_type,
+               model_path= args.model_path, 
+               task=args.task, 
+               lang=args.lang, 
+               data_path="data",  
+               eval_only=args.eval_only)
+        batch.write_batch()
     elif args.create.batch and args.eval_only :
         #run batch eval 
         print("batch eval development in progress please contact hell for warm tea")
