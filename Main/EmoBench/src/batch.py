@@ -46,7 +46,7 @@ class Batch:
         batch_dir = os.path.join(batches_dir, batch_name)
         #create the yaml file
         os.makedirs(batches_dir, exist_ok=True)
-        batch_dir.open("a").close()
+        open(batch_dir, "a").close()
         print(f"JSONL file ready at: {batch_dir}")
 
         return batch_dir
