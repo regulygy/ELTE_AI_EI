@@ -1,9 +1,10 @@
 import os
 import yaml
 import json
+import string
+import re
 from utils import load_yaml
 from pathlib import Path
-import re
 from datetime import datetime
 import pandas as pd
 from data import DataLoader
@@ -32,6 +33,13 @@ class Batch:
         self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
         self.EA_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
         self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
+        self.letters = string.ascii_uppercase
+
+    def srank_choices(self, choices):
+        output = []
+        for i, c in enumerate(choices):
+            output.append(f"{letters[i]}) {c}")
+        return "; ".join(output)
         
     def batch_naming(self) -> str:
         #create a new 
@@ -67,8 +75,8 @@ class Batch:
             subject  = mi.at[(i, self.lang), "subject"]
             emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
             cause_choices = mi.at[(i, self.lang), "cause_choices"]   
-            c_choices = srank_choices(cause_choices)         
-            emo_choices = srank_choices(emotion_choices)
+            c_choices = self.srank_choices(cause_choices)         
+            emo_choices = self.srank_choices(emotion_choices)
            
             
 

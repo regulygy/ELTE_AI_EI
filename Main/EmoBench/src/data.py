@@ -64,11 +64,7 @@ class DataLoader:
             output.append(f"{letters[i]}) {c}")
         return "\n".join(output)
 
-    def srank_choices(self, choices):
-        output = []
-        for i, c in enumerate(choices):
-            output.append(f"{letters[i]}) {c}")
-        return "; ".join(output)
+    
 
     def iterate_samples(self, use_cot, use_ecot):
         if not self.eval_only and len(self.data):
