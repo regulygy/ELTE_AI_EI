@@ -18,7 +18,7 @@ class Batch:
                task="all", 
                lang="en", 
                data_path="data",  
-               eval_only=False, reasoning= "medium" ):
+               eval_only=False, reasoning= "medium", eval_batch ="None" ):
   
         self.use_cot = use_cot
         self.use_ecot = use_ecot
@@ -35,6 +35,7 @@ class Batch:
         self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
+        self.eval_batch = eval_batch
 
     def srank_choices(self, choices):
         output = []
@@ -114,7 +115,7 @@ class Batch:
                 payload = {
                     "custom_id": f"EU_{qid}",
                     "method": "POST",
-                    "url": "/v1/chat/completions",
+                    "url": "/v1/responses",
                     "body": {
                         "model": self.model_path,
                         "reasoning": {"effort":reasoning},
@@ -174,7 +175,7 @@ class Batch:
                 payload = {
                     "custom_id": f"EA_{qid}",
                     "method": "POST",
-                    "url": "/v1/chat/completions",
+                    "url": "/v1/responses",
                     "body": {
                         "model": self.model_path,
                         "reasoning": {"effort":reasoning},
@@ -190,3 +191,11 @@ class Batch:
                 f.write("\n")
 
         print("batch finished, please check before uploading, check check")
+    
+    def batch_eval(self)->None:
+
+
+
+
+
+        return None

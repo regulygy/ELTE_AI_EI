@@ -34,6 +34,7 @@ if __name__ == "__main__":
     parser.add_argument("--create_batch", action="store_true", default=False)
     parser.add_argument("--use_cot", action="store_true", default=False)
     parser.add_argument("--reasoning", type = str, default="medium", choices=RESONING, help= """reasoning effort on openai 5 models:("minimal","low", "medium", "high") """ )
+    parser.add_argument("--eval_batch", type = str, default = None help = """Put a valid path from colab here should start with:/content/[...]  """)
     parser.add_argument(
         "--use_ecot",
         type=str,
@@ -55,8 +56,9 @@ if __name__ == "__main__":
             data_path="data",  
             eval_only=args.eval_only)
         batch.write_batch()
-    elif args.create.batch and args.eval_only :
+    elif args.create.batch and args.eval_batch != None :
         #run batch eval 
+        
         print("batch eval development in progress please contact hell for warm tea")
 
     else:
