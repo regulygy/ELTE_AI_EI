@@ -317,10 +317,10 @@ class Batch:
 
             elif task == 'EA':
             
-                 #from task files
-                 category = df_ida([qid,lang],'category')
-                 label = df_ida([qid,lang],'label')
-                 answer = df_ida([qid,lang],'answer')
+                #from task files
+                category = df_ida([qid,lang],'category')
+                label = df_ida([qid,lang],'label')
+                answer = df_ida([qid,lang],'answer')
 
                 with open(new_ea, "a", encoding="utf-8") as f:
                     payload = {
