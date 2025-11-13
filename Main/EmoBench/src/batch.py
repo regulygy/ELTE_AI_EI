@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from datetime import datetime
 import pandas as pd
+from data import DataLoader
 
 
 class Batch:
@@ -64,9 +65,10 @@ class Batch:
             mi = df.set_index(["qid", "language"])
             scenario = mi.at[(i, self.lang), "scenario"]
             subject  = mi.at[(i, self.lang), "subject"]
-            emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
-            cause_choices = mi.at[(i, self.lang), "cause_choices"]            
-
+            #emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
+            #cause_choices = mi.at[(i, self.lang), "cause_choices"]   
+            c_choices = self.srank_choices(sample["cause_choices"])         
+            emo_choices=self.srank_choices(sample["emotion_choices"])
            
             
 
@@ -91,7 +93,7 @@ class Batch:
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
-            task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emotion_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {cause_choices}; {COT};  {reson};  {qformat} "
+            task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
 
             line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open(batch_dir, "a", encoding="utf-8") as f:
