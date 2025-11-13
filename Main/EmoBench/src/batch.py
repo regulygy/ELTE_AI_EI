@@ -101,7 +101,7 @@ class Batch:
 
             sys_prompt =  self.prompts["sys"][self.lang]
 
-            task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1{emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
+            task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
 
             line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open(batch_dir, "a", encoding="utf-8") as f:
@@ -115,8 +115,9 @@ class Batch:
             mi = df.set_index(["qid", "language"])
             scenario = mi.at[(i, self.lang), "scenario"]
             subject  = mi.at[(i, self.lang), "subject"]
-            choices  = mi.at[(i, self.lang), "choices"]
+            ch  = mi.at[(i, self.lang), "choices"]
             q_type   = mi.at[(i, self.lang), "question type"]
+            choices = self.srank_choices(ch)
 
             if self.use_ecot != "None":
                 reson = self.responses["reasoning"][self.lang]
