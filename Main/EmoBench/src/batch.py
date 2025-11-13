@@ -359,7 +359,7 @@ class Batch:
         responses = pd.read_json(
                 path_or_buf=self, lines=True, encoding="utf-8"
             )
-            responses = responses[responses["lang"] == self.lang]
+        responses = responses[responses["lang"] == self.lang]
 
         
         if responses is not None and len(responses):
