@@ -19,7 +19,7 @@ class Batch:
                task="all", 
                lang="en", 
                data_path="data",  
-               eval_only=False, reasoning= "medium", batch_path ="None", eval_only = False ):
+               eval_only=False, reasoning= "medium", batch_path ="None" ):
   
         self.use_cot = use_cot
         self.use_ecot = use_ecot
@@ -237,7 +237,7 @@ class Batch:
 
                 sys_prompt =  self.prompts["sys"][self.lang]
 
-                task_prompt = f"{scenario}, ## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{COT}; {reson}; {qformat}"
+                task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{COT}; {reson}; {qformat}"
                 
                 
                 payload = {

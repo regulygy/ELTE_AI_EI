@@ -85,7 +85,20 @@ class DataLoader:
                     cause_choices=self.rank_choices(sample["cause_choices"]),
                 )
                 response = self.client.gen_response(msg)
-                
+                res = {
+                    "qid": sample["qid"],
+                    "lang": sample["language"],
+                    "coarse_category": sample["coarse_category"],
+                    "finegrained_category": sample["finegrained_category"],
+                    "emo_label": letters[
+                        sample["emotion_choices"].index(sample["emotion_label"])
+                    ],
+                    "emo_answer": response.get("answer_q1", ""),
+                    "cause_label": letters[
+                        sample["cause_choices"].index(sample["cause_label"])
+                    ],
+                    "cause_answer": response.get("answer_q2", ""),
+                }
             elif self.task == "EA":
                 msg = self.prompt.format(
                     scenario=sample["scenario"],
