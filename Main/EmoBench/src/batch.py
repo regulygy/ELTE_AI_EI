@@ -50,7 +50,10 @@ class Batch:
         Part AI i am not a programmer, if you read this I am so sorry...
         """
         rows: List[Dict[str, Any]] = []
-
+        if path.startswith("path="):
+            path = path.split("=", 1)[1]
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Resolved path does not exist: {path}")
         with open(path, "r", encoding="utf-8") as f:
             for i, line in enumerate(f, start=1):
                 line = line.strip()
