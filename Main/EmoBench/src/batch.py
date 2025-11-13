@@ -381,5 +381,5 @@ class Batch:
 
             results["Overall"] = responses["accuracy"].mean()
 
-            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
+         save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
 
