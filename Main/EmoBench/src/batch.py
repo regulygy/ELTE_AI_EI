@@ -115,11 +115,11 @@ class Batch:
                 payload = {
                     "custom_id": f"EU_{qid}",
                     "method": "POST",
-                    "url": "/v1/responses",
+                    "url": "/v1/chat/completions",
                     "body": {
                         "model": self.model_path,
-                        "reasoning": {"effort":reasoning},
-                        "max_output_tokens": tokens,           # keep as int if it's numeric
+                        "reasoning_effort": reasoning,
+                        "max_completion_tokens": tokens,           # keep as int if it's numeric
                         "messages": [
                             {"role": "system", "content": sys_prompt},
                             {"role": "user", "content": task_prompt},
@@ -175,11 +175,11 @@ class Batch:
                 payload = {
                     "custom_id": f"EA_{qid}",
                     "method": "POST",
-                    "url": "/v1/responses",
+                    "url": "/v1/chat/completions",
                     "body": {
                         "model": self.model_path,
-                        "reasoning": {"effort":reasoning},
-                        "max_output_tokens": tokens,           # keep as int if it's numeric
+                        "reasoning_effort": reasoning,
+                        "max_completion_tokens": tokens,           # keep as int if it's numeric
                         "messages": [
                             {"role": "system", "content": sys_prompt},
                             {"role": "user", "content": task_prompt},
