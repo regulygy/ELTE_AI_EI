@@ -37,7 +37,6 @@ class Batch:
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
         self.batch_path = batch_path
-        self.eval_only = eval only
 
     def parse_batch_jsonl_to_df(path: str) -> pd.DataFrame:
     """
