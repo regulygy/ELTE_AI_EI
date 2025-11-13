@@ -52,7 +52,7 @@ class Batch:
         else:
             version = "base"
         model= self.model_path.replace('-', '_')
-        batch_name = f"{self.model_path}_{self.lang}_{version}_{timestamp}.jsonl"
+        batch_name = f"{model}_{self.lang}_{version}_{timestamp}.jsonl"
         batches_dir = "/content/ELTE_ECOT/batches/"
         batch_dir = os.path.join(batches_dir, batch_name)
         #create the yaml file
