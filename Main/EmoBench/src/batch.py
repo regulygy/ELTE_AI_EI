@@ -18,7 +18,7 @@ class Batch:
                task="all", 
                lang="en", 
                data_path="data",  
-               eval_only=False, reasoning= medium ):
+               eval_only=False, reasoning= "medium" ):
   
         self.use_cot = use_cot
         self.use_ecot = use_ecot
