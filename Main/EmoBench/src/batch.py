@@ -38,7 +38,7 @@ class Batch:
     def srank_choices(self, choices):
         output = []
         for i, c in enumerate(choices):
-            output.append(f"{letters[i]}) {c}")
+            output.append(f"{self.letters[i]}) {c}")
         return "; ".join(output)
         
     def batch_naming(self) -> str:
