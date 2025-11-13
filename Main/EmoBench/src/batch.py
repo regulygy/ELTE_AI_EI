@@ -7,7 +7,7 @@ from utils import load_yaml
 from pathlib import Path
 from datetime import datetime
 import pandas as pd
-from data import DataLoader
+
 
 
 class Batch:
@@ -18,7 +18,7 @@ class Batch:
                task="all", 
                lang="en", 
                data_path="data",  
-               eval_only=False ):
+               eval_only=False, reasoning= medium ):
   
         self.use_cot = use_cot
         self.use_ecot = use_ecot
@@ -34,6 +34,7 @@ class Batch:
         self.EA_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
         self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
         self.letters = string.ascii_uppercase
+        self.reasoning = reasoning
 
     def srank_choices(self, choices):
         output = []
@@ -77,21 +78,26 @@ class Batch:
             cause_choices = mi.at[(i, self.lang), "cause_choices"]   
             c_choices = self.srank_choices(cause_choices)         
             emo_choices = self.srank_choices(emotion_choices)
-           
+            reasoning = self.reasoning
+            
+
             
 
             if self.use_ecot != "None":
                 reson = self.responses["reasoning"][self.lang]
                 subver = self.use_ecot
                 ver = "ecot"
+                tokens = 2048
             elif self.use_cot :
                 reson = self.responses["reasoning"][self.lang]
                 ver = "cot"
                 subver = None
+                tokens = 2048
             elif self.use_ecot == "None" and self.use_cot == False :
                 reson = ""
                 ver = "base"
                 subver = None
+                tokens = 50
             
             qformat= self.responses["EU"]["en"]
             if subver != None :
@@ -102,8 +108,8 @@ class Batch:
             sys_prompt =  self.prompts["sys"][self.lang]
 
             task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
-
-            line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
+#max tokens and reasoning missing
+            line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}","reasoning" = {reasoning}, "max_output_tokens" = {tokens}, "temperature" = 0.6 ,"messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open(batch_dir, "a", encoding="utf-8") as f:
                 json.dump(line, f, ensure_ascii=False)
                 f.write("\n")
@@ -118,19 +124,26 @@ class Batch:
             ch  = mi.at[(i, self.lang), "choices"]
             q_type   = mi.at[(i, self.lang), "question type"]
             choices = self.srank_choices(ch)
+            reasoning = self.reasoning
+            
+
+            
 
             if self.use_ecot != "None":
                 reson = self.responses["reasoning"][self.lang]
                 subver = self.use_ecot
                 ver = "ecot"
+                tokens = 2048
             elif self.use_cot :
                 reson = self.responses["reasoning"][self.lang]
                 ver = "cot"
                 subver = None
+                tokens = 2048
             elif self.use_ecot == "None" and self.use_cot == False :
                 reson = ""
                 ver = "base"
                 subver = None
+                tokens = 50
             
             qformat= self.responses["EA"]["en"]
             if subver != None :
@@ -142,7 +155,7 @@ class Batch:
 
             task_prompt = f"{scenario}, ## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{COT}; {reson}; {qformat}"
 
-            line=f'{{"custom_id": "EA_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}", "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
+            line=f'{{"custom_id": "EA_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}",,"reasoning" = {reasoning}, "max_output_tokens" = {tokens}, "temperature" = 0.6, "messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open(batch_dir, "a", encoding="utf-8") as f:
                 json.dump(line, f, ensure_ascii=False)
                 f.write("\n")

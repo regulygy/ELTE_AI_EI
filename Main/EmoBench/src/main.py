@@ -13,6 +13,7 @@ np.random.seed(1234)
 TASKS = ["EU", "EA"]
 # Supported languages -> English (en) and Chinese (zh)
 LANGS = ["en", "zh"]
+RESONING = ["minimal","low", "medium", "high"]
 
 
 if __name__ == "__main__":
@@ -32,6 +33,7 @@ if __name__ == "__main__":
     parser.add_argument("--num_retries", type=int, default=5)
     parser.add_argument("--create_batch", action="store_true", default=False)
     parser.add_argument("--use_cot", action="store_true", default=False)
+    parser.add_argument("--reasoning", type = str, default="medium", choices=RESONING, help= """reasoning effort on openai 5 models:("minimal","low", "medium", "high") """ )
     parser.add_argument(
         "--use_ecot",
         type=str,
