@@ -44,13 +44,14 @@ class Batch:
         
     def batch_naming(self) -> str:
         #create a new 
-        timestamp = datetime.now().strftime("%Y-%m-%d %H_%M_%S")
+        timestamp = datetime.now().strftime("%Y_%m_%d %H_%M_%S")
         if self.use_ecot != "None":
-            version = f"{self.use_ecot}_"
+            version = f"{self.use_ecot}"
         elif self.use_cot == True:
-            version = f"cot_"
+            version = f"cot"
         else:
             version = "base"
+        model= self.model_path.replace('-', '_')
         batch_name = f"{self.model_path}_{self.lang}_{version}_{timestamp}.jsonl"
         batches_dir = "/content/ELTE_ECOT/batches/"
         batch_dir = os.path.join(batches_dir, batch_name)
