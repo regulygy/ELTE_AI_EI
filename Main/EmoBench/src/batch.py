@@ -44,7 +44,7 @@ class Batch:
         
     def batch_naming(self) -> str:
         #create a new 
-        timestamp = datetime.now().strftime("%Y_%m_%d %H_%M_%S")
+        timestamp = datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
         if self.use_ecot != "None":
             version = f"{self.use_ecot}"
         elif self.use_cot == True:
