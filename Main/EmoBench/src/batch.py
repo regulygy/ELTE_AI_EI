@@ -111,24 +111,23 @@ class Batch:
 
                 task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
 
-                with open(batch_dir, "a", encoding="utf-8") as f:
-                    payload = {
-                        "custom_id": f"EU_{qid}",
-                        "method": "POST",
-                        "url": "/v1/chat/completions",
-                        "body": {
-                            "model": self.model_path,
-                            "reasoning": reasoning,
-                            "max_output_tokens": tokens,           # keep as int if it's numeric
-                            "messages": [
-                                {"role": "system", "content": sys_prompt},
-                                {"role": "user", "content": task_prompt},
-                            ],
-                        },
-                    }
+                payload = {
+                    "custom_id": f"EU_{qid}",
+                    "method": "POST",
+                    "url": "/v1/chat/completions",
+                    "body": {
+                        "model": self.model_path,
+                        "reasoning": reasoning,
+                        "max_output_tokens": tokens,           # keep as int if it's numeric
+                        "messages": [
+                            {"role": "system", "content": sys_prompt},
+                            {"role": "user", "content": task_prompt},
+                        ],
+                    },
+                }
 
-                    f.write(json.dumps(payload, ensure_ascii=False))
-                    f.write("\n")
+                f.write(json.dumps(payload, ensure_ascii=False))
+                f.write("\n")
 
             
             for i in range (1, 201): #now EA tasks 
@@ -172,22 +171,22 @@ class Batch:
                 task_prompt = f"{scenario}, ## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{COT}; {reson}; {qformat}"
                 
                 
-                    payload = {
-                        "custom_id": f"EA_{qid}",
-                        "method": "POST",
-                        "url": "/v1/chat/completions",
-                        "body": {
-                            "model": self.model_path,
-                            "reasoning": reasoning,
-                            "max_output_tokens": tokens,           # keep as int if it's numeric
-                            "messages": [
-                                {"role": "system", "content": sys_prompt},
-                                {"role": "user", "content": task_prompt},
-                            ],
-                        },
-                    }
+                payload = {
+                    "custom_id": f"EA_{qid}",
+                    "method": "POST",
+                    "url": "/v1/chat/completions",
+                    "body": {
+                        "model": self.model_path,
+                        "reasoning": reasoning,
+                        "max_output_tokens": tokens,           # keep as int if it's numeric
+                        "messages": [
+                            {"role": "system", "content": sys_prompt},
+                            {"role": "user", "content": task_prompt},
+                        ],
+                    },
+                }
 
-                    f.write(json.dumps(payload, ensure_ascii=False))
-                    f.write("\n")
+                f.write(json.dumps(payload, ensure_ascii=False))
+                f.write("\n")
 
         print("batch finished, please check before uploading, check check")
