@@ -177,7 +177,7 @@ class Batch:
                     "url": "/v1/chat/completions",
                     "body": {
                         "model": self.model_path,
-                        "reasoning": reasoning,
+                        "reasoning": {"effort":reasoning},
                         "max_output_tokens": tokens,           # keep as int if it's numeric
                         "messages": [
                             {"role": "system", "content": sys_prompt},
