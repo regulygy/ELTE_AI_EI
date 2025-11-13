@@ -118,6 +118,7 @@ class DataLoader:
             save_gen_results(res, self.task, self.client.model_name, self.use_cot, self.use_ecot)
 
     def evaluate_results(self):
+        eval_only = self.eval_only
         latest_file = get_latest_run_file(self.task, self.client.model_name, self.use_cot, self.use_ecot)
         print(
             f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
@@ -141,4 +142,4 @@ class DataLoader:
 
             results["Overall"] = responses["accuracy"].mean()
 
-            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
+            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name, eval_only)

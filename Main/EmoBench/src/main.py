@@ -57,7 +57,7 @@ if __name__ == "__main__":
             reasoning = args.reasoning,
             batch_path = args.batch_path)
         batch.write_batch()
-    elif args.create.batch and args.eval_only :
+    elif args.create_batch and args.eval_only :
         #run batch eval 
         batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
