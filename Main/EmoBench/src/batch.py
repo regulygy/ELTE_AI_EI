@@ -65,10 +65,10 @@ class Batch:
             mi = df.set_index(["qid", "language"])
             scenario = mi.at[(i, self.lang), "scenario"]
             subject  = mi.at[(i, self.lang), "subject"]
-            #emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
-            #cause_choices = mi.at[(i, self.lang), "cause_choices"]   
-            c_choices = srank_choices(sample["cause_choices"])         
-            emo_choices = srank_choices(sample["emotion_choices"])
+            emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
+            cause_choices = mi.at[(i, self.lang), "cause_choices"]   
+            c_choices = srank_choices(cause_choices)         
+            emo_choices = srank_choices(emotion_choices)
            
             
 
