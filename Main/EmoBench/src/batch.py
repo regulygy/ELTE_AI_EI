@@ -66,7 +66,7 @@ class Batch:
     def write_batch(self) -> None:
 
         batch_dir = self.batch_naming() 
-
+        # include : "temperature" = 0.6, "top_p" = 0.9 if not default
         for i in range (1, 201): #first EU tasks (EA later)
             qid=i
 
@@ -108,8 +108,8 @@ class Batch:
             sys_prompt =  self.prompts["sys"][self.lang]
 
             task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {COT};  {reson};  {qformat} "
-#max tokens and reasoning missing
-            line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}","reasoning" = {reasoning}, "max_output_tokens" = {tokens}, "temperature" = 0.6 ,"messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
+
+            line=f'{{"custom_id": "EU_{qid}", "method": "POST", "url": "/v1/chat/completions","body": {{"model": "{self.model_path}","reasoning" = {reasoning}, "max_output_tokens" = {tokens} ,"messages": [{{"role": "system", "content": "{sys_prompt}}}"}}, {{"role": "user", "content": "{task_prompt}"}}]}}'
             with open(batch_dir, "a", encoding="utf-8") as f:
                 json.dump(line, f, ensure_ascii=False)
                 f.write("\n")
