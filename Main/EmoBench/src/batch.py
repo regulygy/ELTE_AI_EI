@@ -7,6 +7,7 @@ from utils import load_yaml
 from pathlib import Path
 from datetime import datetime
 import pandas as pd
+from data import DataLoader
 
 
 
@@ -18,7 +19,7 @@ class Batch:
                task="all", 
                lang="en", 
                data_path="data",  
-               eval_only=False, reasoning= "medium", eval_batch ="None" ):
+               eval_only=False, reasoning= "medium", batch_path ="None", eval_only = False ):
   
         self.use_cot = use_cot
         self.use_ecot = use_ecot
@@ -35,7 +36,75 @@ class Batch:
         self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
-        self.eval_batch = eval_batch
+        self.batch_path = batch_path
+        self.eval_only = eval only
+
+    def parse_batch_jsonl_to_df(path: str) -> pd.DataFrame:
+    """
+    Parse a JSONL file of batch responses where each line looks like the provided example.
+    Extracts:
+      - custom_id
+      - inner JSON from assistant message content (reasoning, answer_q1, answer_q2, etc.)
+
+    Returns a DataFrame with columns: custom_id, reasoning, answer_q1, answer_q2, ... (as available).
+    Lines with non-200 status or invalid/missing content are skipped. 
+    Part AI i am not a programmer, if you read this I am so sorry...
+    """
+    rows: List[Dict[str, Any]] = []
+
+    with open(path, "r", encoding="utf-8") as f:
+        for i, line in enumerate(f, start=1):
+            line = line.strip()
+            if not line:
+                continue
+
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError as e:
+                # Skip bad JSON lines
+                print(f"Skipping line {i}: invalid JSON - {e}")
+                continue
+
+            custom_id = obj.get("custom_id")
+            parts = custom_id.split("_", 1)  # limit to 2 parts just in case
+            if len(parts) != 2 or not parts[0] or not parts[1]:
+                raise ValueError(f"custom_id is not in expected 'TASK_QID' format: {custom_id}")
+            task = parts[0]        # "EU"
+            qid = int(parts[1])         # "1"
+            
+            resp: Dict[str, Any] = obj.get("response") or {}
+            status = resp.get("status_code")
+            error = obj.get("error")
+
+            # Only keep successful responses
+            if status != 200 or error not in (None, {}):
+                continue
+
+            # Navigate to assistant content string
+            try:
+                content_str = resp["body"]["choices"][0]["message"]["content"]
+            except (KeyError, IndexError, TypeError) as e:
+                print(f"Skipping line {i}: missing content - {e}")
+                continue
+
+            # The content is a JSON string; parse it
+            inner: Optional[Dict[str, Any]] = None
+            if isinstance(content_str, str):
+                s = content_str.strip()
+                try:
+                    inner = json.loads(s)
+                except json.JSONDecodeError:
+                    # Fallback if it's not valid JSON (keep raw text)
+                    inner = {"content": s}
+            elif isinstance(content_str, dict):
+                inner = content_str
+            else:
+                inner = {"content": str(content_str)}
+
+            row = {"custom_id" : custom_id,"qid": qid, "task" : task, **inner}
+            rows.append(row)
+
+    return pd.DataFrame(rows)
 
     def srank_choices(self, choices):
         output = []
@@ -193,9 +262,124 @@ class Batch:
         print("batch finished, please check before uploading, check check")
     
     def batch_eval(self)->None:
+        batch_path = self.batch_path
+        batch_name = os.path.basename(batch_path)
+        
+        df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
+        df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
+        df_batch = parse_batch_jsonl_to_df(batch_path)
+
+       
+        ea_path = "/content/ELTE_ECOT/results/EA" 
+        eu_path ="/content/ELTE_ECOT/results/EU"
+        new_ea = os.path.join(ea_path, batch_name )
+        new_eu = os.path.join(eu_path, batch_name )
+
+        open(new_eu, "a").close() #create file for EU responses
+        open(new_ea, "a").close() #create file for EA responses
+
+
+
+        cid_list = df_batch['custom_id'].tolist()
+        df_idx = df_batch.set_index('custom_id')
+        df_idu = df_EU.set_index(['qid','lang'])
+        df_ida = df_EA.set_index(['qid','lang'])
+        #itarete through all responses, identifing by qid and task, to compare answers with labels in original tasks
+        for i in cid_list: 
+            lang = self.lang
+            #from batch file
+            task = df_idx.at[i, task]
+            qid = df_idx.at[i, qid]
+            e_answ = df_idx.at[i, task]
+            c_answ = df_idx.at[i, task]
+            answ = df_idx.at[i, task]
+
+
+            if task == 'EU':
+                 #from task files
+                c_cat = df_idu([qid, lang], 'coarse_category')
+                f_cat = df_idu([qid, lang], 'finegrained_category')
+                emo_label = df_idu([qid, lang], 'emo_label')
+                cause_label =  df_idu([qid, lang], 'cause_label')
+
+                with open(new_eu, "a", encoding="utf-8") as f:
+                    payload = {
+                        "qid": f"{qid}",
+                        "lang": f"{lang}",
+                        "coarse_category": f"{c_cat}",
+                        "finegrained_category": f"{f_cat}",
+                        "emo_label": f"{emo_label}",
+                        "emo_answer": f"{e_answ}",
+                        "cause_label": f"{cause_label}",
+                        "cause_answer": f"{c_answ}"                    
+                    }
+                    f.write(json.dumps(payload, ensure_ascii=False))
+                    f.write("\n")
+
+            elif task == 'EA':
+            
+                 #from task files
+                 category = df_ida([qid,lang],'category')
+                 label = df_ida([qid,lang],'label')
+                 answer = df_ida([qid,lang],'answer')
+
+                with open(new_ea, "a", encoding="utf-8") as f:
+                    payload = {
+                        "qid": f"{qid}",
+                        "lang": f"{lang}",
+                        "category": f"{category}",
+                        "label": f"{label}",
+                        "answer": f"{answer}"
+                    }
+                    f.write(json.dumps(payload, ensure_ascii=False))
+                    f.write("\n")
+
+            else :
+                raise ValueError(f" 'task' is not found")
+
+        new_eu.evaluate_batch_results()
+        new_ea.evaluate_batch_results()
+        
+        
+
+
+            
+            
+            #???? needed? parse_json_response(res) #returns res if there is a json response
 
 
 
 
 
         return None
+
+    def evaluate_batch_results(self):
+        print(
+            f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
+        )
+        responses = pd.read_json(
+                path_or_buf=self, lines=True, encoding="utf-8"
+            )
+            responses = responses[responses["lang"] == self.lang]
+
+        
+        if responses is not None and len(responses):
+            if self.task == "EA":
+                responses["accuracy"] = responses["label"] == responses["answer"]
+                results = responses.groupby("category")["accuracy"].mean().reset_index()
+                results = results.set_index("category").to_dict()["accuracy"]
+            elif self.task == "EU":
+                responses["accuracy"] = (
+                    responses["emo_label"] == responses["emo_answer"]
+                ) & (responses["cause_label"] == responses["cause_answer"])
+                results = (
+                    responses.groupby("coarse_category")["accuracy"]
+                    .mean()
+                    .reset_index()
+                )
+                results = results.set_index("coarse_category").to_dict()["accuracy"]
+
+            results["Overall"] = responses["accuracy"].mean()
+
+            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
+

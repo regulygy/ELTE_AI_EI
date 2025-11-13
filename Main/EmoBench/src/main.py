@@ -34,9 +34,8 @@ if __name__ == "__main__":
     parser.add_argument("--create_batch", action="store_true", default=False)
     parser.add_argument("--use_cot", action="store_true", default=False)
     parser.add_argument("--reasoning", type = str, default="medium", choices=RESONING, help= """reasoning effort on openai 5 models:("minimal","low", "medium", "high") """ )
-    parser.add_argument("--eval_batch", type = str, default = None, help = """Put a valid path from colab here should start with:/content/[...]  """)
-    parser.add_argument(
-        "--use_ecot",
+    parser.add_argument("--batch_path", type = str, default = None, help = """Put a valid path from colab here should start with:/content/[...]  """)
+    parser.add_argument("--use_ecot",
         type=str,
         choices=["None", "lazarus", "panksepp", "budha", "frankl", "ET"],  # Add your desired ECOT variations
         default="None",
@@ -46,7 +45,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # branch in local vs batch creation
-    if args.create_batch and args.eval_batch == None:
+    if args.create_batch and not args.eval_only:
         batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
             model_type =args.model_type,
@@ -56,9 +55,9 @@ if __name__ == "__main__":
             data_path="data",  
             eval_only=args.eval_only,
             reasoning = args.reasoning,
-            eval_batch = args.eval_batch)
+            batch_path = args.batch_path)
         batch.write_batch()
-    elif args.create.batch and args.eval_batch != None :
+    elif args.create.batch and args.eval_only :
         #run batch eval 
         batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
@@ -69,7 +68,7 @@ if __name__ == "__main__":
             data_path="data",  
             eval_only=args.eval_only,
             reasoning = args.reasoning,
-            eval_batch = args.eval_batch)
+            batch_path = args.batch_path)
         batch.batch_eval()
         print("batch eval development in progress please contact hell for warm tea")
 
