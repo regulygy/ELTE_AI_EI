@@ -39,71 +39,71 @@ class Batch:
         self.batch_path = batch_path
 
     def parse_batch_jsonl_to_df(path: str) -> pd.DataFrame:
-    """
-    Parse a JSONL file of batch responses where each line looks like the provided example.
-    Extracts:
-      - custom_id
-      - inner JSON from assistant message content (reasoning, answer_q1, answer_q2, etc.)
+        """
+        Parse a JSONL file of batch responses where each line looks like the provided example.
+        Extracts:
+        - custom_id
+        - inner JSON from assistant message content (reasoning, answer_q1, answer_q2, etc.)
 
-    Returns a DataFrame with columns: custom_id, reasoning, answer_q1, answer_q2, ... (as available).
-    Lines with non-200 status or invalid/missing content are skipped. 
-    Part AI i am not a programmer, if you read this I am so sorry...
-    """
-    rows: List[Dict[str, Any]] = []
+        Returns a DataFrame with columns: custom_id, reasoning, answer_q1, answer_q2, ... (as available).
+        Lines with non-200 status or invalid/missing content are skipped. 
+        Part AI i am not a programmer, if you read this I am so sorry...
+        """
+        rows: List[Dict[str, Any]] = []
 
-    with open(path, "r", encoding="utf-8") as f:
-        for i, line in enumerate(f, start=1):
-            line = line.strip()
-            if not line:
-                continue
+        with open(path, "r", encoding="utf-8") as f:
+            for i, line in enumerate(f, start=1):
+                line = line.strip()
+                if not line:
+                    continue
 
-            try:
-                obj = json.loads(line)
-            except json.JSONDecodeError as e:
-                # Skip bad JSON lines
-                print(f"Skipping line {i}: invalid JSON - {e}")
-                continue
-
-            custom_id = obj.get("custom_id")
-            parts = custom_id.split("_", 1)  # limit to 2 parts just in case
-            if len(parts) != 2 or not parts[0] or not parts[1]:
-                raise ValueError(f"custom_id is not in expected 'TASK_QID' format: {custom_id}")
-            task = parts[0]        # "EU"
-            qid = int(parts[1])         # "1"
-            
-            resp: Dict[str, Any] = obj.get("response") or {}
-            status = resp.get("status_code")
-            error = obj.get("error")
-
-            # Only keep successful responses
-            if status != 200 or error not in (None, {}):
-                continue
-
-            # Navigate to assistant content string
-            try:
-                content_str = resp["body"]["choices"][0]["message"]["content"]
-            except (KeyError, IndexError, TypeError) as e:
-                print(f"Skipping line {i}: missing content - {e}")
-                continue
-
-            # The content is a JSON string; parse it
-            inner: Optional[Dict[str, Any]] = None
-            if isinstance(content_str, str):
-                s = content_str.strip()
                 try:
-                    inner = json.loads(s)
-                except json.JSONDecodeError:
-                    # Fallback if it's not valid JSON (keep raw text)
-                    inner = {"content": s}
-            elif isinstance(content_str, dict):
-                inner = content_str
-            else:
-                inner = {"content": str(content_str)}
+                    obj = json.loads(line)
+                except json.JSONDecodeError as e:
+                    # Skip bad JSON lines
+                    print(f"Skipping line {i}: invalid JSON - {e}")
+                    continue
 
-            row = {"custom_id" : custom_id,"qid": qid, "task" : task, **inner}
-            rows.append(row)
+                custom_id = obj.get("custom_id")
+                parts = custom_id.split("_", 1)  # limit to 2 parts just in case
+                if len(parts) != 2 or not parts[0] or not parts[1]:
+                    raise ValueError(f"custom_id is not in expected 'TASK_QID' format: {custom_id}")
+                task = parts[0]        # "EU"
+                qid = int(parts[1])         # "1"
+                
+                resp: Dict[str, Any] = obj.get("response") or {}
+                status = resp.get("status_code")
+                error = obj.get("error")
 
-    return pd.DataFrame(rows)
+                # Only keep successful responses
+                if status != 200 or error not in (None, {}):
+                    continue
+
+                # Navigate to assistant content string
+                try:
+                    content_str = resp["body"]["choices"][0]["message"]["content"]
+                except (KeyError, IndexError, TypeError) as e:
+                    print(f"Skipping line {i}: missing content - {e}")
+                    continue
+
+                # The content is a JSON string; parse it
+                inner: Optional[Dict[str, Any]] = None
+                if isinstance(content_str, str):
+                    s = content_str.strip()
+                    try:
+                        inner = json.loads(s)
+                    except json.JSONDecodeError:
+                        # Fallback if it's not valid JSON (keep raw text)
+                        inner = {"content": s}
+                elif isinstance(content_str, dict):
+                    inner = content_str
+                else:
+                    inner = {"content": str(content_str)}
+
+                row = {"custom_id" : custom_id,"qid": qid, "task" : task, **inner}
+                rows.append(row)
+
+        return pd.DataFrame(rows)
 
     def srank_choices(self, choices):
         output = []
