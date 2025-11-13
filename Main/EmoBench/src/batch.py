@@ -266,7 +266,7 @@ class Batch:
         
         df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
         df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
-        df_batch = batch_path.parse_batch_jsonl_to_df()
+        df_batch = parse_batch_jsonl_to_df({batch_path})
 
        
         ea_path = "/content/ELTE_ECOT/results/EA" 
