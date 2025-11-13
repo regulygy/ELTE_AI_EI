@@ -67,8 +67,8 @@ class Batch:
             subject  = mi.at[(i, self.lang), "subject"]
             #emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
             #cause_choices = mi.at[(i, self.lang), "cause_choices"]   
-            c_choices = self.srank_choices(sample["cause_choices"])         
-            emo_choices=self.srank_choices(sample["emotion_choices"])
+            c_choices = srank_choices(sample["cause_choices"])         
+            emo_choices = srank_choices(sample["emotion_choices"])
            
             
 
