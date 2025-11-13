@@ -38,7 +38,7 @@ class Batch:
         self.reasoning = reasoning
         self.batch_path = batch_path
 
-    def parse_batch_jsonl_to_df(path: str) -> pd.DataFrame:
+    def parse_batch_jsonl_to_df(self, path: str) -> pd.DataFrame:
         """
         Parse a JSONL file of batch responses where each line looks like the provided example.
         Extracts:
@@ -266,7 +266,7 @@ class Batch:
         
         df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
         df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
-        df_batch = self.parse_batch_jsonl_to_df(batch_path)
+        df_batch = parse_batch_jsonl_to_df(batch_path)
 
        
         ea_path = "/content/ELTE_ECOT/results/EA" 
