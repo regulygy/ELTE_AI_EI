@@ -397,7 +397,7 @@ class Batch:
 
         save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
 
-    def is_in_folder( path, folder):
+    def is_in_folder(self, path, folder):
         p = Path(path).resolve()
         base = Path(folder).resolve()
         try:
