@@ -284,11 +284,11 @@ class Batch:
 
         cid_list = df_batch['custom_id'].tolist()
         df_idx = df_batch.set_index('custom_id')
-        df_idu = df_EU.set_index(['qid','lang'])
-        df_ida = df_EA.set_index(['qid','lang'])
+        df_idu = df_EU.set_index(['qid','language'])
+        df_ida = df_EA.set_index(['qid','language'])
         #itarete through all responses, identifing by qid and task, to compare answers with labels in original tasks
         for i in cid_list: 
-            lang = self.lang
+            language = self.lang
             #from batch file
             task = df_idx.at[i, task]
             qid = df_idx.at[i, qid]
@@ -299,15 +299,15 @@ class Batch:
 
             if task == 'EU':
                  #from task files
-                c_cat = df_idu([qid, lang], 'coarse_category')
-                f_cat = df_idu([qid, lang], 'finegrained_category')
-                emo_label = df_idu([qid, lang], 'emo_label')
-                cause_label =  df_idu([qid, lang], 'cause_label')
+                c_cat = df_idu([qid, language], 'coarse_category')
+                f_cat = df_idu([qid, language], 'finegrained_category')
+                emo_label = df_idu([qid, language], 'emo_label')
+                cause_label =  df_idu([qid, language], 'cause_label')
 
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
                         "qid": f"{qid}",
-                        "lang": f"{lang}",
+                        "lang": f"{language}",
                         "coarse_category": f"{c_cat}",
                         "finegrained_category": f"{f_cat}",
                         "emo_label": f"{emo_label}",
@@ -321,14 +321,14 @@ class Batch:
             elif task == 'EA':
             
                 #from task files
-                category = df_ida([qid,lang],'category')
-                label = df_ida([qid,lang],'label')
-                answer = df_ida([qid,lang],'answer')
+                category = df_ida([qid,language],'category')
+                label = df_ida([qid,language],'label')
+                answer = df_ida([qid,language],'answer')
 
                 with open(new_ea, "a", encoding="utf-8") as f:
                     payload = {
                         "qid": f"{qid}",
-                        "lang": f"{lang}",
+                        "lang": f"{language}",
                         "category": f"{category}",
                         "label": f"{label}",
                         "answer": f"{answer}"
