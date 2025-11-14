@@ -267,7 +267,7 @@ class Batch:
         batch_path = self.batch_path
         batch_name = os.path.basename(batch_path)
         
-        df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
+        df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
         df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
         df_batch = self.parse_batch_jsonl_to_df(batch_path)
 
@@ -300,9 +300,9 @@ class Batch:
             if task == 'EU':
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
-                f_cat = df_idu.loc([qid, language], 'finegrained_category')
-                emo_label = df_idu.loc([qid, language], 'emo_label')
-                cause_label =  df_idu.loc([qid, language], 'cause_label')
+                f_cat = df_idu.loc[(qid, language), 'finegrained_category']
+                emo_label = df_idu.loc[(qid, language), 'emo_label']
+                cause_label =  df_idu.loc[(qid, language), 'cause_label']
 
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
@@ -321,8 +321,8 @@ class Batch:
             elif task == 'EA':
             
                 #from task files
-                category = df_ida.loc([qid,language],'category')
-                label = df_ida.loc([qid,language],'label')
+                category = df_ida.loc[(qid,language),'category']
+                label = df_ida.loc[(qid,language),'label']
                 
 
                 with open(new_ea, "a", encoding="utf-8") as f:
