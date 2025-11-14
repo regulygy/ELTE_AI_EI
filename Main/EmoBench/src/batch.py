@@ -301,7 +301,7 @@ class Batch:
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
-                emo_label = df_idu.loc[(qid, language), 'emo_label']
+                emo_label = df_idu.loc[(qid, language), 'emotion_label']
                 cause_label =  df_idu.loc[(qid, language), 'cause_label']
 
                 with open(new_eu, "a", encoding="utf-8") as f:
