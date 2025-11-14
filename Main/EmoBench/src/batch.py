@@ -299,10 +299,10 @@ class Batch:
 
             if task == 'EU':
                  #from task files
-                c_cat = df_idu.at([qid, language], 'coarse_category')
-                f_cat = df_idu.at([qid, language], 'finegrained_category')
-                emo_label = df_idu.at([qid, language], 'emo_label')
-                cause_label =  df_idu.at([qid, language], 'cause_label')
+                c_cat = df_idu.loc([qid, language], 'coarse_category')
+                f_cat = df_idu.loc([qid, language], 'finegrained_category')
+                emo_label = df_idu.loc([qid, language], 'emo_label')
+                cause_label =  df_idu.loc([qid, language], 'cause_label')
 
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
@@ -321,8 +321,8 @@ class Batch:
             elif task == 'EA':
             
                 #from task files
-                category = df_ida.at([qid,language],'category')
-                label = df_ida.at([qid,language],'label')
+                category = df_ida.loc([qid,language],'category')
+                label = df_ida.loc([qid,language],'label')
                 
 
                 with open(new_ea, "a", encoding="utf-8") as f:
