@@ -28,6 +28,7 @@ class Batch:
         self.task = task 
         self.lang= lang
         self.eval_only = eval_only
+        self.model_name = model_path
         
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
@@ -346,7 +347,7 @@ class Batch:
 
             else :
                 raise ValueError(f" 'task' is not found")
-                
+
         self.evaluate_batch_results(new_eu)
         self.evaluate_batch_results(new_ea)
 
