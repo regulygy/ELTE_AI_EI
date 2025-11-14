@@ -303,14 +303,16 @@ class Batch:
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
 
                 emo_choices = df_idu.loc[(qid, language), 'emotion_choices']
-                emo_choices = self.srank_choices(emo_choices)
+                #emo_choices = self.srank_choices(emo_choices)
                 cause_choices =  df_idu.loc[(qid, language), 'cause_choices']         
-                cause_choices = self.srank_choices(cause_choices)
+                #cause_choices = self.srank_choices(cause_choices)
                 e_l = df_idu.loc[(qid, language), 'emotion_label']
                 c_l =  df_idu.loc[(qid, language), 'cause_label']
 
-                emo_label=  emo_choices.index(e_l)
-                cause_label= cause_choices.index(c_l)
+                emo_label=  letters[emo_choices.index(e_l)]
+                cause_label= letters[cause_choices.index(c_l)]
+
+                
 
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
