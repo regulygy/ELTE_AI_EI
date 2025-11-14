@@ -301,12 +301,14 @@ class Batch:
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
+
                 emo_choices = df_idu.loc[(qid, language), 'emotion_choices']
                 emo_choices = self.srank_choices(emo_choices)
                 cause_choices =  df_idu.loc[(qid, language), 'cause_choices']         
                 cause_choices = self.srank_choices(cause_choices)
                 e_l = df_idu.loc[(qid, language), 'emotion_label']
                 c_l =  df_idu.loc[(qid, language), 'cause_label']
+
                 emo_label=  emo_choices.index(e_l)
                 cause_label= cause_choices.index(c_l)
 
@@ -364,12 +366,13 @@ class Batch:
 
         return None
 
-    def evaluate_batch_results(self):
+    def evaluate_batch_results(self, path):
         print(
             f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
         )
+
         responses = pd.read_json(
-                path_or_buf=self, lines=True, encoding="utf-8"
+                path_or_buf=path, lines=True, encoding="utf-8"
             )
         responses = responses[responses["lang"] == self.lang]
 
