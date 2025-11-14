@@ -346,7 +346,7 @@ class Batch:
 
             else :
                 raise ValueError(f" 'task' is not found")
-
+                
         self.evaluate_batch_results(new_eu)
         self.evaluate_batch_results(new_ea)
 
