@@ -290,11 +290,11 @@ class Batch:
         for i in cid_list: 
             language = self.lang
             #from batch file
-            task = df_idx.at[i, task]
-            qid = df_idx.at[i, qid]
-            e_answ = df_idx.at[i, task]
-            c_answ = df_idx.at[i, task]
-            answ = df_idx.at[i, task]
+            task = df_idx.at[i, 'task']
+            qid = df_idx.at[i, 'qid']
+            e_answ = df_idx.at[i, 'answer_q1']
+            c_answ = df_idx.at[i, 'answer_q2']
+            answ = df_idx.at[i, 'answer']
 
 
             if task == 'EU':
@@ -323,7 +323,7 @@ class Batch:
                 #from task files
                 category = df_ida([qid,language],'category')
                 label = df_ida([qid,language],'label')
-                answer = df_ida([qid,language],'answer')
+                
 
                 with open(new_ea, "a", encoding="utf-8") as f:
                     payload = {
@@ -331,7 +331,7 @@ class Batch:
                         "lang": f"{language}",
                         "category": f"{category}",
                         "label": f"{label}",
-                        "answer": f"{answer}"
+                        "answer": f"{answ}"
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
