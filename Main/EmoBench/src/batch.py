@@ -303,9 +303,7 @@ class Batch:
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
 
                 emo_choices = df_idu.loc[(qid, language), 'emotion_choices']
-                emo_choices = self.srank_choices(emo_choices)
                 cause_choices =  df_idu.loc[(qid, language), 'cause_choices']         
-                cause_choices = self.srank_choices(cause_choices)
                 e_l = df_idu.loc[(qid, language), 'emotion_label']
                 c_l =  df_idu.loc[(qid, language), 'cause_label']
 
@@ -370,7 +368,7 @@ class Batch:
 
     def evaluate_batch_results(self, path):
         print(
-            f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
+            f"> Evaluating {self.task}-{self.lang} results for {path}..."
         )
 
         responses = pd.read_json(
