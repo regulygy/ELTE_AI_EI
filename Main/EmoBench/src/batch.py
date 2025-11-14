@@ -331,7 +331,10 @@ class Batch:
             
                 #from task files
                 category = df_ida.loc[(qid,language),'category']
-                label = df_ida.loc[(qid,language),'label']
+                choices = df_ida.loc[(qid, language), 'choices']
+                l = df_ida.loc[(qid, language), 'label']
+                label=  self.letters[choices.index(l)]
+                
                 
 
                 with open(new_ea, "a", encoding="utf-8") as f:
