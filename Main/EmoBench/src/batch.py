@@ -303,9 +303,9 @@ class Batch:
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
 
                 emo_choices = df_idu.loc[(qid, language), 'emotion_choices']
-                #emo_choices = self.srank_choices(emo_choices)
+                emo_choices = self.srank_choices(emo_choices)
                 cause_choices =  df_idu.loc[(qid, language), 'cause_choices']         
-                #cause_choices = self.srank_choices(cause_choices)
+                cause_choices = self.srank_choices(cause_choices)
                 e_l = df_idu.loc[(qid, language), 'emotion_label']
                 c_l =  df_idu.loc[(qid, language), 'cause_label']
 
