@@ -375,7 +375,7 @@ class Batch:
                 path_or_buf=path, lines=True, encoding="utf-8"
             )
         responses = responses[responses["lang"] == self.lang]
-        task = is_in_folder(path, self.ea_dir)
+        task = self.is_in_folder(path, self.ea_dir)
         
         if responses is not None and len(responses):
             if task:
