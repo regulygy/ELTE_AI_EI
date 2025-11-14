@@ -301,8 +301,17 @@ class Batch:
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
-                emo_label = df_idu.loc[(qid, language), 'emotion_label']
-                cause_label =  df_idu.loc[(qid, language), 'cause_label']
+                emo_choices = df_idu.loc[(qid, language), 'emotion_choices']
+                emo_choices = self.srank_choices(emotion_choices)
+                cause_choices =  df_idu.loc[(qid, language), 'cause_choices']         
+                cause_choices = self.srank_choices(emotion_choices)
+                e_l = df_idu.loc[(qid, language), 'emotion_label']
+                c_l =  df_idu.loc[(qid, language), 'cause_label']
+                emo_label=  emo_choices.index(e_l)
+                cause_label= cause_choices.index(c_l)
+
+                "emo_label": letters[
+                        sample["emotion_choices"].index(sample["emotion_label"])
 
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
@@ -339,8 +348,8 @@ class Batch:
             else :
                 raise ValueError(f" 'task' is not found")
 
-        new_eu.evaluate_batch_results()
-        new_ea.evaluate_batch_results()
+        self.evaluate_batch_results(new_eu)
+        self.evaluate_batch_results(new_ea)
 
         return
 
