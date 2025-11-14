@@ -309,8 +309,8 @@ class Batch:
                 e_l = df_idu.loc[(qid, language), 'emotion_label']
                 c_l =  df_idu.loc[(qid, language), 'cause_label']
 
-                emo_label=  letters[emo_choices.index(e_l)]
-                cause_label= letters[cause_choices.index(c_l)]
+                emo_label=  self.letters[emo_choices.index(e_l)]
+                cause_label= self.letters[cause_choices.index(c_l)]
 
                 
 
