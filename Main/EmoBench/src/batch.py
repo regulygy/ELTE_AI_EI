@@ -32,8 +32,8 @@ class Batch:
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
         self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
-        self.EA_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
-        self.EU_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
+        self.ea_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
+        self.ea_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
         self.batch_path = batch_path
@@ -375,14 +375,14 @@ class Batch:
                 path_or_buf=path, lines=True, encoding="utf-8"
             )
         responses = responses[responses["lang"] == self.lang]
-
+        task = is_in_folder(path, self.ea_dir)
         
         if responses is not None and len(responses):
-            if self.task == "EA":
+            if task:
                 responses["accuracy"] = responses["label"] == responses["answer"]
                 results = responses.groupby("category")["accuracy"].mean().reset_index()
                 results = results.set_index("category").to_dict()["accuracy"]
-            elif self.task == "EU":
+            elif not task:
                 responses["accuracy"] = (
                     responses["emo_label"] == responses["emo_answer"]
                 ) & (responses["cause_label"] == responses["cause_answer"])
@@ -397,3 +397,11 @@ class Batch:
 
             save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
 
+    def is_in_folder( path, folder):
+    p = Path(path).resolve()
+    base = Path(folder).resolve()
+    try:
+        p.relative_to(base)
+        return True
+    except ValueError:
+        return False
