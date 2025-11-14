@@ -299,7 +299,7 @@ class Batch:
 
             if task == 'EU':
                  #from task files
-                c_cat = df_idu.loc([qid, language], 'coarse_category')
+                c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc([qid, language], 'finegrained_category')
                 emo_label = df_idu.loc([qid, language], 'emo_label')
                 cause_label =  df_idu.loc([qid, language], 'cause_label')
