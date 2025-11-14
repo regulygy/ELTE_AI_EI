@@ -392,10 +392,10 @@ class Batch:
                     .reset_index()
                 )
                 results = results.set_index("coarse_category").to_dict()["accuracy"]
+                
+        results["Overall"] = responses["accuracy"].mean()
 
-            results["Overall"] = responses["accuracy"].mean()
-
-            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
+        save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
 
     def is_in_folder( path, folder):
     p = Path(path).resolve()
