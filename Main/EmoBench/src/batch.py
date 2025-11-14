@@ -310,9 +310,6 @@ class Batch:
                 emo_label=  emo_choices.index(e_l)
                 cause_label= cause_choices.index(c_l)
 
-                "emo_label": letters[
-                        sample["emotion_choices"].index(sample["emotion_label"])
-
                 with open(new_eu, "a", encoding="utf-8") as f:
                     payload = {
                         "qid": f"{qid}",
