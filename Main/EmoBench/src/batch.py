@@ -390,10 +390,7 @@ class Batch:
                 responses["accuracy"] = (
                     responses["emo_label"] == responses["emo_answer"]
                 ) & (responses["cause_label"] == responses["cause_answer"])
-                results = 
-                    responses.groupby("coarse_category")["accuracy"]
-                    .mean()
-                    .reset_index()
+                results = responses.groupby("coarse_category")["accuracy"].mean().reset_index()
                 
                 results = results.set_index("coarse_category").to_dict()["accuracy"]
                 
