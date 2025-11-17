@@ -403,9 +403,15 @@ class Batch:
         p = Path(path).resolve()
         ea = Path(self.ea_dir).resolve()
         eu = Path(self.eu_dir).resolve()
-        if p.relative_to(ea) and not ValueError:
-        
+
+        tea= p.relative_to(ea)
+
+        teu= p.relative_to(eu)
+
+        if tea == True:
             return 'EA'
+        elif teu == True:
+            return 'Eu'
+
         
-        elif p.relative_to(eu) and not ValueError :
-            return 'EU'
+        
