@@ -59,6 +59,8 @@ if __name__ == "__main__":
         batch.write_batch()
     elif args.create_batch and args.eval_only :
         #run batch eval 
+        print("batch eval development in progress please contact hell for warm tea")
+        
         batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
             model_type =args.model_type,
@@ -70,8 +72,7 @@ if __name__ == "__main__":
             reasoning = args.reasoning,
             batch_path = args.batch_path)
         batch.batch_eval()
-        print("batch eval development in progress please contact hell for warm tea")
-
+        
     else:
     # Initialize the LLM
         llm = LLM(
