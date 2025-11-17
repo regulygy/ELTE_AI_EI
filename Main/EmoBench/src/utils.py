@@ -186,7 +186,7 @@ def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, run_na
         with open(file_name, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         data[run_name] = data.get(run_name, {})
-        data[run_name][lang] = re sults
+        data[run_name][lang] = results
         with open(file_name, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
