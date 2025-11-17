@@ -33,8 +33,8 @@ class Batch:
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
         self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
-        self.ea_dir = "/content/ELTE_ECOT/Main/EmoBench/results/EA.jsonl"
-        self.eu_dir  = "/content/ELTE_ECOT/Main/EmoBench/results/EU.jsonl"
+        self.ea_dir = "/content/ELTE_ECOT/results/EA"
+        self.eu_dir  = "/content/ELTE_ECOT/results/EU"
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
         self.batch_path = batch_path
