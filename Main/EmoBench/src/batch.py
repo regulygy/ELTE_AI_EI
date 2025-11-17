@@ -33,8 +33,8 @@ class Batch:
         self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
         self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
         self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
-        self.ea_dir = "/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl"
-        self.eu_dir  = "/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl"
+        self.ea_dir = "/content/ELTE_ECOT/Main/EmoBench/results/EA.jsonl"
+        self.eu_dir  = "/content/ELTE_ECOT/Main/EmoBench/results/EU.jsonl"
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
         self.batch_path = batch_path
@@ -393,6 +393,8 @@ class Batch:
                 results = responses.groupby("coarse_category")["accuracy"].mean().reset_index()
                 
                 results = results.set_index("coarse_category").to_dict()["accuracy"]
+        
+        print(responses.columns.tolist())
                 
         results["Overall"] = responses["accuracy"].mean()
 
@@ -408,12 +410,14 @@ class Batch:
             p.relative_to(ea)
             return 'EA'
         except ValueError:
+            print('not EA')
             pass
 
         try:
             p.relative_to(eu)
             return 'EU'
         except ValueError:
+            print('not EU')
             pass
 
         return None
