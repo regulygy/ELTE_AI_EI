@@ -98,9 +98,11 @@ def get_next_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     if use_ecot and use_ecot != "None":
             version = f"{use_ecot}_"
     elif use_cot:
+            print('nameing with cot')
             version = f"cot_"
     else:
-            version = ""
+            
+            version = "base"
     key = (task, model_name, version, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
@@ -133,9 +135,12 @@ def get_latest_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     if use_ecot and use_ecot != "None":
             version = f"{use_ecot}_"
     elif use_cot:
+            print('naming with cot config')
             version = f"cot_"
     else:
-            version = ""
+            version = "base"
+
+
     base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
@@ -169,7 +174,7 @@ def save_gen_results(data, task, model_name, use_cot, use_ecot, results_dir=None
         f.write("\n")
 
 
-def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, eval_only = None, results_dir=None):
+def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, run_name, eval_only = None, results_dir=None):
     """
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
@@ -178,10 +183,7 @@ def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, eval_o
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")
-    if eval_only:
-      run_name= get_latest_run_file(task, model_name, use_cot, use_ecot)
-    else:
-      run_name= get_next_run_file(task, model_name, use_cot, use_ecot, results_dir)
+   
     if not os.path.exists(file_name):
           with open(file_name, "w", encoding="utf-8") as f:
               json.dump({run_name: {lang: results}}, f, ensure_ascii=False, indent=2)

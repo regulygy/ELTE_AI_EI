@@ -41,6 +41,8 @@ class DataLoader:
            # self.data = self.data[~self.data["qid"].isin(data["qid"])]
 
     def load_eval_results(self):
+
+        
        # Look for latest run file for this model+task
         latest_file = get_latest_run_file(self.task, self.client.model_name, self.use_cot, self.use_ecot)
         if not latest_file or not os.path.exists(latest_file):
@@ -85,7 +87,20 @@ class DataLoader:
                     cause_choices=self.rank_choices(sample["cause_choices"]),
                 )
                 response = self.client.gen_response(msg)
-                
+                res = {
+                    "qid": sample["qid"],
+                    "lang": sample["language"],
+                    "coarse_category": sample["coarse_category"],
+                    "finegrained_category": sample["finegrained_category"],
+                    "emo_label": letters[
+                        sample["emotion_choices"].index(sample["emotion_label"])
+                    ],
+                    "emo_answer": response.get("answer_q1", ""),
+                    "cause_label": letters[
+                        sample["cause_choices"].index(sample["cause_label"])
+                    ],
+                    "cause_answer": response.get("answer_q2", ""),
+                }
             elif self.task == "EA":
                 msg = self.prompt.format(
                     scenario=sample["scenario"],
@@ -105,6 +120,7 @@ class DataLoader:
             save_gen_results(res, self.task, self.client.model_name, self.use_cot, self.use_ecot)
 
     def evaluate_results(self):
+        eval_only = self.eval_only
         latest_file = get_latest_run_file(self.task, self.client.model_name, self.use_cot, self.use_ecot)
         print(
             f"> Evaluating {self.task}-{self.lang} results for {self.client.model_name}{latest_file}..."
@@ -128,4 +144,4 @@ class DataLoader:
 
             results["Overall"] = responses["accuracy"].mean()
 
-            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name)
+            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name, eval_only, run_name = latest_file)
