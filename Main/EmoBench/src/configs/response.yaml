@@ -37,20 +37,20 @@ reasoning:
 ecot:
   lazarus:
     en: |
-      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
-      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
-      Consider that humans process emotions on three levels:
-      Primary-process emotional feelings within mammalian brains - namely the experienced aspects of the unconditioned emotional brain systems (ie, “instinctual” integrative BrainMind systems) in action. From a philosophical point of view, they control “intentions-in-action.”
-      Secondary emotional processes that arise from simple emotional learning, such as classical and operant conditioning that has been well studied in animal models, especially FEAR conditioning.
-      Tertiary-process emotions are the intrapsychic ruminations and thoughts about one's lot in life. Such higherorder affective-cognitions that promote “intentions-toact” and are elaborated by medial-frontal regions, which can only be well studied in humans
-      The response should be in the following JSON format:
+       Provide a step-by-step reasoning.
+        Then, select the most appropriate answer based on your reasoning.
+        The response should be in the following JSON format:
     zh: |
   panksepp:
     en: |
-      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
-      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
-      Consider 
-      The response should be in the following JSON format:    zh: |
+      Provide a step-by-step reasoning.
+      Consider that emotions are best recognized by objective manifestations of subcortical systems, this allows inference of the affective state.
+      There are 7 basic emotional operating systems: SEEKING, RAGE, FEAR, PANIC/GRIEF, LUST, CARE, PLAY.  
+      The valence of the emotion can be assessed by whether the subject exhibits approach or avoidance behaviour. 
+      Now think through all 7 emotional operating systems, and take into account the available information of observed behaviour, physiological changes, and verbal cues to subjective feeling states. 
+      Then, select the most appropriate answer based on your reasoning.
+      The response should be in the following JSON format:    
+    zh: |
   budha:
     en: |
       Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
