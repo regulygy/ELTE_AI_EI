@@ -169,7 +169,7 @@ def save_gen_results(data, task, model_name, use_cot, use_ecot, results_dir=None
         f.write("\n")
 
 
-def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, run_name eval_only = None, results_dir=None):
+def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, run_name, eval_only = None, results_dir=None):
     """
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
