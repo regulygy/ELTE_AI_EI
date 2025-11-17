@@ -379,14 +379,14 @@ class Batch:
                 path_or_buf=path, lines=True, encoding="utf-8"
             )
         responses = responses[responses["lang"] == self.lang]
-        task = self.is_in_folder(path, self.ea_dir)
+        task = self.is_in_folder(path)
         
         if responses is not None and len(responses):
-            if task == True:
+            if task == 'EA':
                 responses["accuracy"] = responses["label"] == responses["answer"]
                 results = responses.groupby("category")["accuracy"].mean().reset_index()
                 results = results.set_index("category").to_dict()["accuracy"]
-            elif task == False:
+            elif task == 'EU':
                 responses["accuracy"] = (
                     responses["emo_label"] == responses["emo_answer"]
                 ) & (responses["cause_label"] == responses["cause_answer"])
@@ -398,11 +398,13 @@ class Batch:
 
         save_eval_results(results, self.use_cot, self.use_ecot, self.task, self.model_name, self.lang)
 
-    def is_in_folder(self, path, folder):
+    def is_in_folder(self, path):
+        #checks where the batch results are, and assigns task type
         p = Path(path).resolve()
-        base = Path(folder).resolve()
-        try:
-            p.relative_to(base)
-            return True
-        except ValueError:
-            return False
+        ea = Path(self.ea_dir).resolve()
+        eu = Path(self.eu_dir).resolve()
+        if p.relative_to(ea) :
+
+            return 'EA'
+        elif not p.relative_to(ea) and p.relative_to(eu) :
+            return 'EU'
