@@ -398,8 +398,9 @@ class Batch:
                 
         results["Overall"] = responses["accuracy"].mean()
 
-        save_eval_results(results, self.use_cot, self.use_ecot, self.model_name, self.lang, task = task, run_name = path)
+        save_eval_results(results=results, use_cot=self.use_cot, use_ecot=self.use_ecot,task = task, lang=self.lang, model_name=self.model_name, run_name = path, eval_only = self.eval_only)
 
+        
     def is_in_folder(self, path):
         #checks where the batch results are, and assigns task type
         p = Path(path).resolve()
