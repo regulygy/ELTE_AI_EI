@@ -382,11 +382,11 @@ class Batch:
         task = self.is_in_folder(path, self.ea_dir)
         
         if responses is not None and len(responses):
-            if task:
+            if task == True:
                 responses["accuracy"] = responses["label"] == responses["answer"]
                 results = responses.groupby("category")["accuracy"].mean().reset_index()
                 results = results.set_index("category").to_dict()["accuracy"]
-            elif not task:
+            elif task == False:
                 responses["accuracy"] = (
                     responses["emo_label"] == responses["emo_answer"]
                 ) & (responses["cause_label"] == responses["cause_answer"])
