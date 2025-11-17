@@ -98,9 +98,11 @@ def get_next_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     if use_ecot and use_ecot != "None":
             version = f"{use_ecot}_"
     elif use_cot:
+            print('nameing with cot')
             version = f"cot_"
     else:
-            version = ""
+            
+            version = "base"
     key = (task, model_name, version, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
@@ -133,9 +135,12 @@ def get_latest_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     if use_ecot and use_ecot != "None":
             version = f"{use_ecot}_"
     elif use_cot:
+            print('naming with cot config')
             version = f"cot_"
     else:
-            version = ""
+            version = "base"
+
+
     base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
