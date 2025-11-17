@@ -144,4 +144,4 @@ class DataLoader:
 
             results["Overall"] = responses["accuracy"].mean()
 
-            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name, eval_only, run_name : latest_file)
+            save_eval_results(results,self.use_cot, self.use_ecot, self.task, self.lang, self.client.model_name, eval_only, run_name = latest_file)
