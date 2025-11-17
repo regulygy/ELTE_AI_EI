@@ -404,14 +404,19 @@ class Batch:
         ea = Path(self.ea_dir).resolve()
         eu = Path(self.eu_dir).resolve()
 
-        tea= p.relative_to(ea)
-
-        teu= p.relative_to(eu)
-
-        if tea == True:
+        try:
+            p.relative_to(ea)
             return 'EA'
-        elif teu == True:
-            return 'Eu'
+        except ValueError:
+            pass
+
+        try:
+            p.relative_to(eu)
+            return 'EU'
+        except ValueError:
+            pass
+
+        return None
 
         
         
