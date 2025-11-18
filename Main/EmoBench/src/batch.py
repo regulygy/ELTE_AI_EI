@@ -174,7 +174,8 @@ class Batch:
                     subver = None
                     tokens = 50
                 
-                qformat= self.responses["EU"]["en"]
+                qformat= get_response_format(task = 'EU', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
+
                 if subver != None :
                     COT = self.responses[ver][subver][self.lang]
                 elif subver == None :
@@ -233,7 +234,7 @@ class Batch:
                     subver = None
                     tokens = 50
                 
-                qformat= self.responses["EA"]["en"]
+                qformat= get_response_format(task = 'EA', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
                 if subver != None :
                     COT = self.responses[ver][subver][self.lang]
                 elif subver == None :
@@ -421,7 +422,4 @@ class Batch:
             print('not EU')
             pass
 
-        return None
-
-        
-        
+        return None  
