@@ -9,7 +9,7 @@ base:
       回复应采用以下JSON格式：
 cot: 
   en: >
-    Provide a step-by-step reasoning that explores each option's potential impact on the individual(s) in question, considering their emotions, previous experiences mentioned in the scenario, and the possible outcomes of each choice.
+    Provide a step-by-step reasoning.
     Then, select the most appropriate answer based on your reasoning.
     The response should be in the following JSON format:
   zh: >
@@ -44,10 +44,11 @@ ecot:
   panksepp:
     en: |
       Provide a step-by-step reasoning.
-      Consider that emotions are best recognized by objective manifestations of subcortical systems, this allows inference of the affective state.
-      There are 7 basic emotional operating systems: SEEKING, RAGE, FEAR, PANIC/GRIEF, LUST, CARE, PLAY.  
-      The valence of the emotion can be assessed by whether the subject exhibits approach or avoidance behaviour. 
-      Now think through all 7 emotional operating systems, and take into account the available information of observed behaviour, physiological changes, and verbal cues to subjective feeling states. 
+      Consider that emotions are created by these emotional subcortical systems: SEEKING, RAGE, FEAR, PANIC/GRIEF, LUST, CARE, PLAY. 
+      1) First observe instinctual behaviours and physiological responses.
+      2) Then determine the valence of emotions, based on whether the subject is exhibiting approach or avoidance behaviour.
+      3) Thirdly, note characteristic expressive displays and vocalizations.
+      4) Taking this information into account, determine which emotional subcortical systems are dominant, and thus, which emotions are most likely.
       Then, select the most appropriate answer based on your reasoning.
       The response should be in the following JSON format:    
     zh: |
@@ -67,11 +68,11 @@ ecot:
     zh: |
   ET:
     en: |
-      Read the scenario carefully, paying close attention to the emotions, intentions, and perspectives of the individuals involved. 
-      Then, using step by step reasoning, explore each option’s potential impact on the individual(s) in question. 
-      Consider two main factors: the situation, and affective cues. 
-      Concretely, try to understand the situation first. Process lower-level situational cues and estimate the agent’s mental state. Consider for this the deductive reasoning the agent itself is performing right now, and the agent’s associations with relevant stimuli. You can process lower-level situational cues that are present, according to automatic response patterns, whereas higher-level situational cues should be connected to the agent’s beliefs, knowledge and percept.  
-
+      Provide step-by-step reasoning.
+      Consider affective cues and retrieve to situational cues if affective cues are not available. Concretely:
+      1) See which affective person-level cues are available. Affective cues include facial expression, tone of voice or biological motion cues. Perform emotional pattern matching based on them to classify the subject’s emotions. 
+      2) Use the situational cues to further approximate the subject’s emotional state. That is, identify the relevant stimuli in the situation and conclude which associations the subject most likely has with them, and what beliefs, knowledge and percept that results in. 
+      Then, select the most appropriate answer based on your reasoning.
       The response should be in the following JSON format:
     zh: |
 
