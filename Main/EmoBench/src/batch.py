@@ -126,8 +126,16 @@ class Batch:
                     try:
                         inner = json.loads(s)
                     except json.JSONDecodeError:
-                        # Fallback if it's not valid JSON (keep raw text)
-                        inner = {"content": s}
+                        # Try stripping accidental outer quotes that wrap a JSON object/array
+                        # e.g., '"{\"key\": \"value\"}"' -> '{"key": "value"}'
+                        stripped = s
+                        if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
+                            stripped = s[1:-1]
+                        try:
+                            inner = json.loads(stripped)
+                        except json.JSONDecodeError:
+                            # Fallback if it's not valid JSON (keep raw text)
+                            inner = {"content": s}
                 elif isinstance(content_str, dict):
                     inner = content_str
                 else:
