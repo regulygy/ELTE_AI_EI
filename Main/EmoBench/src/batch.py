@@ -22,13 +22,13 @@ def strip_markdown_fences(s: str) -> str:
     - ```\n{...}\n```
     """
     # Try quadruple backticks first (must be matched separately to ensure count matches)
-    pattern_4 = r'^````[a-zA-Z]*\s*\n?(.*?)\n?````\s*$'
+    pattern_4 = r'^````[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?````\s*$'
     match = re.match(pattern_4, s, re.DOTALL)
     if match:
         return match.group(1).strip()
     
     # Try triple backticks
-    pattern_3 = r'^```[a-zA-Z]*\s*\n?(.*?)\n?```\s*$'
+    pattern_3 = r'^```[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?```\s*$'
     match = re.match(pattern_3, s, re.DOTALL)
     if match:
         return match.group(1).strip()
