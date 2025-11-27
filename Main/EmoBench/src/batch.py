@@ -20,15 +20,19 @@ def strip_markdown_fences(s: str) -> str:
     - ```json\n{...}\n```
     - ````\n{...}\n````
     - ```\n{...}\n```
+    - ```json{"k":1}``` (no newline after language tag)
+    - ```python_3\n{...}\n``` (underscores and digits in language tag)
     """
     # Try quadruple backticks first (must be matched separately to ensure count matches)
-    pattern_4 = r'^````[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?````\s*$'
+    # Support underscores and digits in language tags, optional newline after tag
+    pattern_4 = r'^````[a-zA-Z0-9+\-_]*\s*\n?(.*?)\n?````\s*$'
     match = re.match(pattern_4, s, re.DOTALL)
     if match:
         return match.group(1).strip()
     
     # Try triple backticks
-    pattern_3 = r'^```[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?```\s*$'
+    # Support underscores and digits in language tags, optional newline after tag
+    pattern_3 = r'^```[a-zA-Z0-9+\-_]*\s*\n?(.*?)\n?```\s*$'
     match = re.match(pattern_3, s, re.DOTALL)
     if match:
         return match.group(1).strip()
@@ -73,7 +77,8 @@ class Batch:
 
         Returns a DataFrame with columns: custom_id, reasoning, answer_q1, answer_q2, ... (as available).
         Lines with non-200 status or invalid/missing content are skipped. 
-        Part AI i am not a programmer, if you read this I am so sorry...
+        Malformed lines are skipped instead of raising exceptions.
+        Rows with parse_error=True indicate fallback to raw content.
         """
         rows: List[Dict[str, Any]] = []
         if path.startswith("path="):
@@ -93,12 +98,24 @@ class Batch:
                     print(f"Skipping line {i}: invalid JSON - {e}")
                     continue
 
+                # Guard against custom_id being None or non-string
                 custom_id = obj.get("custom_id")
+                if custom_id is None or not isinstance(custom_id, str):
+                    print(f"Skipping line {i}: custom_id is None or not a string")
+                    continue
+                
                 parts = custom_id.split("_", 1)  # limit to 2 parts just in case
                 if len(parts) != 2 or not parts[0] or not parts[1]:
-                    raise ValueError(f"custom_id is not in expected 'TASK_QID' format: {custom_id}")
+                    print(f"Skipping line {i}: custom_id is not in expected 'TASK_QID' format: {custom_id}")
+                    continue
                 task = parts[0]        # "EU"
-                qid = int(parts[1])         # "1"
+                
+                # Validate qid portion is an int; skip otherwise
+                try:
+                    qid = int(parts[1])
+                except ValueError:
+                    print(f"Skipping line {i}: qid portion '{parts[1]}' is not a valid integer")
+                    continue
                 
                 resp: Dict[str, Any] = obj.get("response") or {}
                 status = resp.get("status_code")
@@ -117,31 +134,39 @@ class Batch:
 
                 # The content is a JSON string; parse it
                 inner: Optional[Dict[str, Any]] = None
+                parse_error = False
                 if isinstance(content_str, str):
                     s = content_str.strip()
                     
                     # Strip Markdown code fences if present (```json ... ``` or similar)
                     s = strip_markdown_fences(s)
                     
+                    # Strip matching outer single or double quotes around the entire JSON blob
+                    if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
+                        s = s[1:-1]
+                    
                     try:
                         inner = json.loads(s)
                     except json.JSONDecodeError:
-                        # Try stripping accidental outer quotes that wrap a JSON object/array
-                        # e.g., '"{\"key\": \"value\"}"' -> '{"key": "value"}'
-                        stripped = s
-                        if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
-                            stripped = s[1:-1]
-                        try:
-                            inner = json.loads(stripped)
-                        except json.JSONDecodeError:
-                            # Fallback if it's not valid JSON (keep raw text)
-                            inner = {"content": s}
+                        # Fallback if it's not valid JSON (keep raw text)
+                        inner = {"content": content_str}
+                        parse_error = True
                 elif isinstance(content_str, dict):
                     inner = content_str
                 else:
                     inner = {"content": str(content_str)}
+                    parse_error = True
 
-                row = {"custom_id" : custom_id,"qid": qid, "task" : task, **inner}
+                # Ensure answer fields exist (as None if missing) to avoid KeyError later
+                # For EU: answer_q1, answer_q2; for EA: answer
+                if "answer_q1" not in inner:
+                    inner["answer_q1"] = None
+                if "answer_q2" not in inner:
+                    inner["answer_q2"] = None
+                if "answer" not in inner:
+                    inner["answer"] = None
+
+                row = {"custom_id": custom_id, "qid": qid, "task": task, "parse_error": parse_error, **inner}
                 rows.append(row)
 
         return pd.DataFrame(rows)
@@ -155,7 +180,7 @@ class Batch:
     def batch_naming(self) -> str:
         #create a new 
         timestamp = datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
-        if self.use_ecot != "None":
+        if self._is_ecot_enabled():
             version = f"{self.use_ecot}"
         elif self.use_cot == True:
             version = f"cot"
@@ -173,21 +198,29 @@ class Batch:
         return batch_dir
     
 
+    def _is_ecot_enabled(self) -> bool:
+        """Check if ecot is enabled (not None and not the string "None")."""
+        return self.use_ecot is not None and self.use_ecot != "None"
   
     def write_batch(self) -> None:
 
         batch_dir = self.batch_naming() 
+        
+        # Load data files once outside the loops for performance
+        df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
+        mi_eu = df_eu.set_index(["qid", "language"])
+        df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
+        mi_ea = df_ea.set_index(["qid", "language"])
+        
         # include : "temperature" = 0.6, "top_p" = 0.9 if not default
         with open(batch_dir, "a", encoding="utf-8") as f:
             for i in range (1, 201): #first EU tasks (EA later)
                 qid=i
 
-                df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
-                mi = df.set_index(["qid", "language"])
-                scenario = mi.at[(i, self.lang), "scenario"]
-                subject  = mi.at[(i, self.lang), "subject"]
-                emotion_choices  = mi.at[(i, self.lang), "emotion_choices"]
-                cause_choices = mi.at[(i, self.lang), "cause_choices"]   
+                scenario = mi_eu.at[(i, self.lang), "scenario"]
+                subject  = mi_eu.at[(i, self.lang), "subject"]
+                emotion_choices  = mi_eu.at[(i, self.lang), "emotion_choices"]
+                cause_choices = mi_eu.at[(i, self.lang), "cause_choices"]   
                 c_choices = self.srank_choices(cause_choices)         
                 emo_choices = self.srank_choices(emotion_choices)
                 reasoning = self.reasoning
@@ -195,7 +228,7 @@ class Batch:
 
                 
 
-                if self.use_ecot != "None":
+                if self._is_ecot_enabled():
                     reson = self.responses["reasoning"][self.lang]
                     subver = self.use_ecot
                     ver = "ecot"
@@ -205,7 +238,7 @@ class Batch:
                     ver = "cot"
                     subver = None
                     tokens = 2048
-                elif self.use_ecot == "None" and self.use_cot == False :
+                else:
                     reson = ""
                     ver = "base"
                     subver = None
@@ -243,19 +276,17 @@ class Batch:
             
             for i in range (1, 201): #now EA tasks 
                 qid=i
-                df = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
-                mi = df.set_index(["qid", "language"])
-                scenario = mi.at[(i, self.lang), "scenario"]
-                subject  = mi.at[(i, self.lang), "subject"]
-                ch  = mi.at[(i, self.lang), "choices"]
-                q_type   = mi.at[(i, self.lang), "question type"]
+                scenario = mi_ea.at[(i, self.lang), "scenario"]
+                subject  = mi_ea.at[(i, self.lang), "subject"]
+                ch  = mi_ea.at[(i, self.lang), "choices"]
+                q_type   = mi_ea.at[(i, self.lang), "question type"]
                 choices = self.srank_choices(ch)
                 reasoning = self.reasoning
                 
 
                 
 
-                if self.use_ecot != "None":
+                if self._is_ecot_enabled():
                     reson = self.responses["reasoning"][self.lang]
                     subver = self.use_ecot
                     ver = "ecot"
@@ -265,7 +296,7 @@ class Batch:
                     ver = "cot"
                     subver = None
                     tokens = 2048
-                elif self.use_ecot == "None" and self.use_cot == False :
+                else:
                     reson = ""
                     ver = "base"
                     subver = None
@@ -310,6 +341,10 @@ class Batch:
         df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
         df_batch = self.parse_batch_jsonl_to_df(batch_path)
 
+        # If no valid responses were parsed, print message and return
+        if df_batch.empty:
+            print("No responses to evaluate")
+            return
        
         ea_path = "/content/ELTE_ECOT/results/EA" 
         eu_path ="/content/ELTE_ECOT/results/EU"
@@ -331,12 +366,19 @@ class Batch:
             #from batch file
             task = df_idx.at[i, 'task']
             qid = df_idx.at[i, 'qid']
-            e_answ = df_idx.at[i, 'answer_q1']
-            c_answ = df_idx.at[i, 'answer_q2']
-            answ = df_idx.at[i, 'answer']
+            # Use .get-style access via pandas to avoid KeyError; None if missing
+            row_data = df_idx.loc[i]
+            e_answ = row_data.get('answer_q1')
+            c_answ = row_data.get('answer_q2')
+            answ = row_data.get('answer')
 
 
             if task == 'EU':
+                # Skip EU rows missing either answer_q1 or answer_q2
+                if e_answ is None or c_answ is None:
+                    print(f"Skipping EU_{qid}: missing answer_q1 or answer_q2")
+                    continue
+                    
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
@@ -366,6 +408,10 @@ class Batch:
                     f.write("\n")
 
             elif task == 'EA':
+                # Skip EA rows missing answer
+                if answ is None:
+                    print(f"Skipping EA_{qid}: missing answer")
+                    continue
             
                 #from task files
                 category = df_ida.loc[(qid,language),'category']
@@ -394,47 +440,74 @@ class Batch:
 
         return
 
-        
-        
-
-
-            
-            
-            #???? needed? parse_json_response(res) #returns res if there is a json response
-
-
-
-
-
-        return None
-
     def evaluate_batch_results(self, path):
         print(
             f"> Evaluating {self.task}-{self.lang} results for {path}..."
         )
 
-        responses = pd.read_json(
-                path_or_buf=path, lines=True, encoding="utf-8"
-            )
+        # Handle empty file or file that doesn't exist
+        try:
+            responses = pd.read_json(
+                    path_or_buf=path, lines=True, encoding="utf-8"
+                )
+        except ValueError:
+            # Empty file or invalid JSON
+            print(f"No responses to evaluate in {path}")
+            return
+        
+        if responses.empty:
+            print(f"No responses to evaluate in {path}")
+            return
+            
         responses = responses[responses["lang"] == self.lang]
+        
+        # Check if responses is empty after filtering
+        if responses.empty:
+            print(f"No responses to evaluate for language {self.lang}")
+            return
+            
         task = self.is_in_folder(path)
         
-        if responses is not None and len(responses):
-            if task == 'EA':
-                responses["accuracy"] = responses["label"] == responses["answer"]
-                results = responses.groupby("category")["accuracy"].mean().reset_index()
-                results = results.set_index("category").to_dict()["accuracy"]
-            elif task == 'EU':
-                responses["accuracy"] = (
-                    responses["emo_label"] == responses["emo_answer"]
-                ) & (responses["cause_label"] == responses["cause_answer"])
-                results = responses.groupby("coarse_category")["accuracy"].mean().reset_index()
-                
-                results = results.set_index("coarse_category").to_dict()["accuracy"]
+        # Initialize results dict
+        results = {}
+        
+        if task == 'EA':
+            # Only evaluate rows with both label and answer present
+            valid_responses = responses[
+                responses["label"].notna() & 
+                responses["answer"].notna()
+            ]
+            if valid_responses.empty:
+                print(f"No valid EA responses to evaluate (missing label or answer)")
+                return
+            valid_responses = valid_responses.copy()
+            valid_responses["accuracy"] = valid_responses["label"] == valid_responses["answer"]
+            category_results = valid_responses.groupby("category")["accuracy"].mean().reset_index()
+            results = category_results.set_index("category").to_dict()["accuracy"]
+            results["Overall"] = valid_responses["accuracy"].mean()
+        elif task == 'EU':
+            # Only evaluate rows with emo_label, emo_answer, cause_label, cause_answer present
+            valid_responses = responses[
+                responses["emo_label"].notna() & 
+                responses["emo_answer"].notna() &
+                responses["cause_label"].notna() &
+                responses["cause_answer"].notna()
+            ]
+            if valid_responses.empty:
+                print(f"No valid EU responses to evaluate (missing labels or answers)")
+                return
+            valid_responses = valid_responses.copy()
+            valid_responses["accuracy"] = (
+                valid_responses["emo_label"] == valid_responses["emo_answer"]
+            ) & (valid_responses["cause_label"] == valid_responses["cause_answer"])
+            category_results = valid_responses.groupby("coarse_category")["accuracy"].mean().reset_index()
+            results = category_results.set_index("coarse_category").to_dict()["accuracy"]
+            results["Overall"] = valid_responses["accuracy"].mean()
+        else:
+            print(f"Unknown task type for path: {path}")
+            return
         
         print(responses.columns.tolist())
-                
-        results["Overall"] = responses["accuracy"].mean()
 
         save_eval_results(results=results, use_cot=self.use_cot, use_ecot=self.use_ecot,task = task, lang=self.lang, model_name=self.model_name, run_name = path, eval_only = self.eval_only)
 
