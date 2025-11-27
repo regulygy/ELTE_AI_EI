@@ -22,22 +22,223 @@ def strip_markdown_fences(s: str) -> str:
     - ```\n{...}\n```
     - ```json{"k":1}``` (no newline after language tag)
     - ```python_3\n{...}\n``` (underscores and digits in language tag)
+    - Extra whitespace variants
     """
+    s = s.strip()
+    
     # Try quadruple backticks first (must be matched separately to ensure count matches)
-    # Support underscores and digits in language tags, optional newline after tag
-    pattern_4 = r'^````[a-zA-Z0-9+\-_]*\s*\n?(.*?)\n?````\s*$'
+    # Support underscores and digits in language tags, optional newline/whitespace after tag
+    pattern_4 = r'^````[a-zA-Z0-9+\-_]*[ \t]*\n?(.*?)\n?````[ \t]*$'
     match = re.match(pattern_4, s, re.DOTALL)
     if match:
         return match.group(1).strip()
     
     # Try triple backticks
-    # Support underscores and digits in language tags, optional newline after tag
-    pattern_3 = r'^```[a-zA-Z0-9+\-_]*\s*\n?(.*?)\n?```\s*$'
+    # Support underscores and digits in language tags, optional newline/whitespace after tag
+    pattern_3 = r'^```[a-zA-Z0-9+\-_]*[ \t]*\n?(.*?)\n?```[ \t]*$'
     match = re.match(pattern_3, s, re.DOTALL)
     if match:
         return match.group(1).strip()
     
+    # Generic fallback: any fenced block starting and ending with backticks
+    # Handles cases where language tags don't match standard patterns
+    pattern_generic = r'^(`{3,})[^\n`]*\n?(.*?)\n?\1[ \t]*$'
+    match = re.match(pattern_generic, s, re.DOTALL)
+    if match:
+        return match.group(2).strip()
+    
     return s
+
+
+def normalize_answer(value: Any) -> List[str]:
+    """
+    Normalize an answer value to a list of uppercase single letters (A-F).
+    
+    Accepts formats like:
+    - "A" -> ["A"]
+    - "C and D" -> ["C", "D"]
+    - "A/B" -> ["A", "B"]
+    - "A , B" -> ["A", "B"]
+    - ["A", "B"] -> ["A", "B"]
+    - '["A", "B"]' (JSON string) -> ["A", "B"]
+    - "a" -> ["A"] (case-insensitive)
+    
+    Returns an empty list if the value is None, empty, or cannot be parsed.
+    """
+    if value is None:
+        return []
+    
+    # If already a list, normalize each element
+    if isinstance(value, list):
+        result = []
+        for item in value:
+            if isinstance(item, str):
+                letter = item.strip().upper()
+                if len(letter) == 1 and letter.isalpha():
+                    result.append(letter)
+        return result
+    
+    if not isinstance(value, str):
+        return []
+    
+    s = value.strip()
+    if not s:
+        return []
+    
+    # Try to parse as JSON array first
+    if s.startswith('[') and s.endswith(']'):
+        try:
+            parsed = json.loads(s)
+            if isinstance(parsed, list):
+                result = []
+                for item in parsed:
+                    if isinstance(item, str):
+                        letter = item.strip().upper()
+                        if len(letter) == 1 and letter.isalpha():
+                            result.append(letter)
+                return result
+        except json.JSONDecodeError:
+            pass
+    
+    # If it's a single letter, return it
+    if len(s) == 1 and s.isalpha():
+        return [s.upper()]
+    
+    # Try splitting by common delimiters: " and ", "/", ",", "&", "or"
+    # Order matters: try more specific patterns first
+    delimiters = [
+        r'\s+and\s+',  # " and "
+        r'\s+or\s+',   # " or "
+        r'\s*[/&]\s*', # "/" or "&"
+        r'\s*,\s*',    # ","
+    ]
+    
+    for delim in delimiters:
+        parts = re.split(delim, s, flags=re.IGNORECASE)
+        if len(parts) > 1:
+            result = []
+            for part in parts:
+                letter = part.strip().upper()
+                if len(letter) == 1 and letter.isalpha():
+                    result.append(letter)
+            if result:
+                return result
+    
+    # Fallback: extract all single letters from the string
+    # Note: Restricts to A-F range which covers typical multiple choice options
+    letters = re.findall(r'\b([A-Fa-f])\b', s)
+    if letters:
+        return [l.upper() for l in letters]
+    
+    return []
+
+
+def normalize_answer_str(value: Any) -> str:
+    """
+    Normalize an answer value and return as a semicolon-joined string.
+    
+    Returns empty string if normalization fails or returns empty list.
+    """
+    normalized = normalize_answer(value)
+    return ";".join(normalized)
+
+
+def extract_json_heuristic(s: str) -> Optional[Dict[str, Any]]:
+    """
+    Attempt to extract key-value pairs from a JSON-like string that may not be valid JSON.
+    
+    Uses regex to capture "key": value patterns and build a dict.
+    Returns None if extraction fails.
+    """
+    s = s.strip()
+    
+    # Try to find JSON object boundaries
+    start = s.find('{')
+    end = s.rfind('}')
+    
+    if start == -1 or end == -1 or start >= end:
+        return None
+    
+    json_str = s[start:end + 1]
+    
+    # Try standard JSON parse first
+    try:
+        return json.loads(json_str)
+    except json.JSONDecodeError:
+        pass
+    
+    # Heuristic extraction of key-value pairs
+    # Pattern breakdown:
+    #   "([^"]+)"       - Capture the key (quoted string without quotes inside)
+    #   \s*:\s*         - Colon with optional whitespace
+    #   (               - Start value capture group
+    #     "(?:[^"\\]|\\.)*"  - String value (handles escaped chars)
+    #     |[\d.]+           - Numeric value
+    #     |null|true|false  - Boolean/null literals
+    #     |\[[^\]]*\]       - Simple array (no nested arrays to avoid ReDoS)
+    #   )               - End value capture group
+    pattern = r'"([^"]+)"\s*:\s*("(?:[^"\\]|\\.)*"|[\d.]+|null|true|false|\[[^\]]*\])'
+    
+    result = {}
+    for match in re.finditer(pattern, json_str, re.IGNORECASE):
+        key = match.group(1)
+        value_str = match.group(2)
+        
+        # Try to parse the value
+        try:
+            value = json.loads(value_str)
+        except json.JSONDecodeError:
+            # Keep as string if parsing fails
+            value = value_str.strip('"')
+        
+        result[key] = value
+    
+    return result if result else None
+
+
+def answers_match(label: str, answer_list: List[str], policy: str = "any") -> bool:
+    """
+    Check if the label matches the normalized answer list.
+    
+    Args:
+        label: The expected single-letter label (e.g., "A", "B")
+        answer_list: List of normalized answer letters
+        policy: Match policy - "any" (default) means any element matches,
+                "first" means only the first element must match
+    
+    Returns:
+        True if there's a match according to the policy, False otherwise.
+    """
+    if not answer_list:
+        return False
+    
+    label_upper = label.strip().upper() if isinstance(label, str) else ""
+    
+    if policy == "first":
+        return answer_list[0] == label_upper
+    else:  # "any" policy (default)
+        return label_upper in answer_list
+
+
+def is_answer_missing(answer: Any, answer_norm: str) -> bool:
+    """
+    Check if an answer is considered missing (None AND empty after normalization).
+    
+    An answer is considered missing only when:
+    - The answer itself is None, AND
+    - The normalized answer string is empty
+    
+    This allows for cases where the raw answer was successfully normalized even if
+    the parsed answer is None.
+    
+    Args:
+        answer: The parsed answer value (can be None)
+        answer_norm: The normalized answer string
+        
+    Returns:
+        True if the answer is missing, False otherwise.
+    """
+    return answer is None and (answer_norm == '' or answer_norm is None)
 
 
 class Batch:
@@ -135,11 +336,16 @@ class Batch:
                 # The content is a JSON string; parse it
                 inner: Optional[Dict[str, Any]] = None
                 parse_error = False
+                
                 if isinstance(content_str, str):
                     s = content_str.strip()
                     
                     # Strip Markdown code fences if present (```json ... ``` or similar)
                     s = strip_markdown_fences(s)
+                    
+                    # Try stripping matching outer single or double quotes around the entire JSON blob
+                    if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
+                        s = s[1:-1]
                     
                     try:
                         parsed = json.loads(s)
@@ -150,20 +356,11 @@ class Batch:
                             inner = {"content": parsed}
                             parse_error = True
                     except json.JSONDecodeError:
-                        # Try stripping matching outer single or double quotes around the entire JSON blob
-                        if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
-                            stripped = s[1:-1]
-                            try:
-                                parsed = json.loads(stripped)
-                                if isinstance(parsed, dict):
-                                    inner = parsed
-                                else:
-                                    inner = {"content": parsed}
-                                    parse_error = True
-                            except json.JSONDecodeError:
-                                # Fallback if it's not valid JSON (keep processed text)
-                                inner = {"content": s}
-                                parse_error = True
+                        # Try heuristic extraction of key-value pairs
+                        heuristic_result = extract_json_heuristic(s)
+                        if heuristic_result:
+                            inner = heuristic_result
+                            parse_error = True  # Mark as parse_error since we used heuristic
                         else:
                             # Fallback if it's not valid JSON (keep processed text)
                             inner = {"content": s}
@@ -182,6 +379,38 @@ class Batch:
                     inner["answer_q2"] = None
                 if "answer" not in inner:
                     inner["answer"] = None
+                
+                # Normalize answers and store both raw and normalized versions
+                # For answer_q1
+                if inner.get("answer_q1") is not None:
+                    inner["answer_q1_raw"] = inner["answer_q1"]
+                    inner["answer_q1_norm"] = normalize_answer_str(inner["answer_q1"])
+                    normalized_list = normalize_answer(inner["answer_q1"])
+                    # Store the first letter as the primary answer for simple comparisons
+                    inner["answer_q1"] = normalized_list[0] if normalized_list else None
+                else:
+                    inner["answer_q1_raw"] = None
+                    inner["answer_q1_norm"] = ""
+                
+                # For answer_q2
+                if inner.get("answer_q2") is not None:
+                    inner["answer_q2_raw"] = inner["answer_q2"]
+                    inner["answer_q2_norm"] = normalize_answer_str(inner["answer_q2"])
+                    normalized_list = normalize_answer(inner["answer_q2"])
+                    inner["answer_q2"] = normalized_list[0] if normalized_list else None
+                else:
+                    inner["answer_q2_raw"] = None
+                    inner["answer_q2_norm"] = ""
+                
+                # For answer (EA tasks)
+                if inner.get("answer") is not None:
+                    inner["answer_raw"] = inner["answer"]
+                    inner["answer_norm"] = normalize_answer_str(inner["answer"])
+                    normalized_list = normalize_answer(inner["answer"])
+                    inner["answer"] = normalized_list[0] if normalized_list else None
+                else:
+                    inner["answer_raw"] = None
+                    inner["answer_norm"] = ""
 
                 row = {"custom_id": custom_id, "qid": qid, "task": task, "parse_error": parse_error, **inner}
                 rows.append(row)
@@ -388,12 +617,20 @@ class Batch:
             e_answ = row_data.get('answer_q1')
             c_answ = row_data.get('answer_q2')
             answ = row_data.get('answer')
+            
+            # Get raw and normalized versions
+            e_answ_raw = row_data.get('answer_q1_raw')
+            c_answ_raw = row_data.get('answer_q2_raw')
+            answ_raw = row_data.get('answer_raw')
+            e_answ_norm = row_data.get('answer_q1_norm', '')
+            c_answ_norm = row_data.get('answer_q2_norm', '')
+            answ_norm = row_data.get('answer_norm', '')
 
 
             if task == 'EU':
-                # Skip EU rows missing either answer_q1 or answer_q2
-                if e_answ is None or c_answ is None:
-                    print(f"Skipping EU_{qid}: missing answer_q1 or answer_q2")
+                # Skip EU rows missing both answers (can't evaluate without at least one)
+                if is_answer_missing(e_answ, e_answ_norm) and is_answer_missing(c_answ, c_answ_norm):
+                    print(f"Skipping EU_{qid}: missing both answer_q1 and answer_q2")
                     continue
                     
                  #from task files
@@ -417,16 +654,20 @@ class Batch:
                         "coarse_category": f"{c_cat}",
                         "finegrained_category": f"{f_cat}",
                         "emo_label": f"{emo_label}",
-                        "emo_answer": f"{e_answ}",
+                        "emo_answer": f"{e_answ}" if e_answ else "",
+                        "emo_answer_raw": f"{e_answ_raw}" if e_answ_raw else "",
+                        "emo_answer_norm": f"{e_answ_norm}" if e_answ_norm else "",
                         "cause_label": f"{cause_label}",
-                        "cause_answer": f"{c_answ}"                    
+                        "cause_answer": f"{c_answ}" if c_answ else "",
+                        "cause_answer_raw": f"{c_answ_raw}" if c_answ_raw else "",
+                        "cause_answer_norm": f"{c_answ_norm}" if c_answ_norm else ""
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
 
             elif task == 'EA':
-                # Skip EA rows missing answer
-                if answ is None:
+                # Skip EA rows missing answer (empty norm means couldn't parse)
+                if is_answer_missing(answ, answ_norm):
                     print(f"Skipping EA_{qid}: missing answer")
                     continue
             
@@ -444,7 +685,9 @@ class Batch:
                         "lang": f"{language}",
                         "category": f"{category}",
                         "label": f"{label}",
-                        "answer": f"{answ}"
+                        "answer": f"{answ}" if answ else "",
+                        "answer_raw": f"{answ_raw}" if answ_raw else "",
+                        "answer_norm": f"{answ_norm}" if answ_norm else ""
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
@@ -489,34 +732,125 @@ class Batch:
         results = {}
         
         if task == 'EA':
-            # Only evaluate rows with both label and answer present
-            valid_responses = responses[
-                (responses["label"].notna()) & 
-                (responses["answer"].notna())
-            ]
-            if valid_responses.empty:
-                print(f"No valid EA responses to evaluate (missing label or answer)")
-                return
-            valid_responses = valid_responses.copy()
-            valid_responses["accuracy"] = valid_responses["label"] == valid_responses["answer"]
+            # Only evaluate rows with both label and answer_norm present (or answer for backwards compat)
+            # Use answer_norm if available, otherwise fall back to answer
+            if 'answer_norm' in responses.columns:
+                valid_responses = responses[
+                    (responses["label"].notna()) & 
+                    ((responses["answer_norm"].notna() & (responses["answer_norm"] != '')) |
+                     (responses["answer"].notna() & (responses["answer"] != '')))
+                ].copy()
+                
+                # Use any-match policy: label matches if it's in the normalized answer list
+                def ea_accuracy(row):
+                    label = row.get("label", "")
+                    answer_norm = row.get("answer_norm", "")
+                    answer = row.get("answer", "")
+                    
+                    # Try normalized answer first
+                    if answer_norm:
+                        answer_list = normalize_answer(answer_norm)
+                        if answers_match(label, answer_list, policy="any"):
+                            return True
+                    
+                    # Fall back to direct answer comparison
+                    if answer:
+                        answer_list = normalize_answer(answer)
+                        if answers_match(label, answer_list, policy="any"):
+                            return True
+                        # Direct string comparison for backwards compatibility
+                        if str(answer).strip().upper() == str(label).strip().upper():
+                            return True
+                    
+                    return False
+                
+                if valid_responses.empty:
+                    print(f"No valid EA responses to evaluate (missing label or answer)")
+                    return
+                valid_responses["accuracy"] = valid_responses.apply(ea_accuracy, axis=1)
+            else:
+                # Backwards compatibility: simple comparison
+                valid_responses = responses[
+                    (responses["label"].notna()) & 
+                    (responses["answer"].notna())
+                ]
+                if valid_responses.empty:
+                    print(f"No valid EA responses to evaluate (missing label or answer)")
+                    return
+                valid_responses = valid_responses.copy()
+                valid_responses["accuracy"] = valid_responses["label"] == valid_responses["answer"]
+            
             category_results = valid_responses.groupby("category")["accuracy"].mean().reset_index()
             results = category_results.set_index("category").to_dict()["accuracy"]
             results["Overall"] = valid_responses["accuracy"].mean()
         elif task == 'EU':
             # Only evaluate rows with emo_label, emo_answer, cause_label, cause_answer present
-            valid_responses = responses[
-                (responses["emo_label"].notna()) & 
-                (responses["emo_answer"].notna()) &
-                (responses["cause_label"].notna()) &
-                (responses["cause_answer"].notna())
-            ]
-            if valid_responses.empty:
-                print(f"No valid EU responses to evaluate (missing labels or answers)")
-                return
-            valid_responses = valid_responses.copy()
-            valid_responses["accuracy"] = (
-                valid_responses["emo_label"] == valid_responses["emo_answer"]
-            ) & (valid_responses["cause_label"] == valid_responses["cause_answer"])
+            # Use normalized answers if available
+            if 'emo_answer_norm' in responses.columns:
+                valid_responses = responses[
+                    (responses["emo_label"].notna()) & 
+                    ((responses["emo_answer_norm"].notna() & (responses["emo_answer_norm"] != '')) |
+                     (responses["emo_answer"].notna() & (responses["emo_answer"] != ''))) &
+                    (responses["cause_label"].notna()) &
+                    ((responses["cause_answer_norm"].notna() & (responses["cause_answer_norm"] != '')) |
+                     (responses["cause_answer"].notna() & (responses["cause_answer"] != '')))
+                ].copy()
+                
+                # Use any-match policy for both emo and cause
+                def eu_accuracy(row):
+                    emo_label = row.get("emo_label", "")
+                    cause_label = row.get("cause_label", "")
+                    emo_answer_norm = row.get("emo_answer_norm", "")
+                    cause_answer_norm = row.get("cause_answer_norm", "")
+                    emo_answer = row.get("emo_answer", "")
+                    cause_answer = row.get("cause_answer", "")
+                    
+                    # Check emotion match
+                    emo_match = False
+                    if emo_answer_norm:
+                        emo_list = normalize_answer(emo_answer_norm)
+                        emo_match = answers_match(emo_label, emo_list, policy="any")
+                    if not emo_match and emo_answer:
+                        emo_list = normalize_answer(emo_answer)
+                        emo_match = answers_match(emo_label, emo_list, policy="any")
+                        if not emo_match:
+                            # Direct comparison for backwards compatibility
+                            emo_match = str(emo_answer).strip().upper() == str(emo_label).strip().upper()
+                    
+                    # Check cause match
+                    cause_match = False
+                    if cause_answer_norm:
+                        cause_list = normalize_answer(cause_answer_norm)
+                        cause_match = answers_match(cause_label, cause_list, policy="any")
+                    if not cause_match and cause_answer:
+                        cause_list = normalize_answer(cause_answer)
+                        cause_match = answers_match(cause_label, cause_list, policy="any")
+                        if not cause_match:
+                            # Direct comparison for backwards compatibility
+                            cause_match = str(cause_answer).strip().upper() == str(cause_label).strip().upper()
+                    
+                    return emo_match and cause_match
+                
+                if valid_responses.empty:
+                    print(f"No valid EU responses to evaluate (missing labels or answers)")
+                    return
+                valid_responses["accuracy"] = valid_responses.apply(eu_accuracy, axis=1)
+            else:
+                # Backwards compatibility: simple comparison
+                valid_responses = responses[
+                    (responses["emo_label"].notna()) & 
+                    (responses["emo_answer"].notna()) &
+                    (responses["cause_label"].notna()) &
+                    (responses["cause_answer"].notna())
+                ]
+                if valid_responses.empty:
+                    print(f"No valid EU responses to evaluate (missing labels or answers)")
+                    return
+                valid_responses = valid_responses.copy()
+                valid_responses["accuracy"] = (
+                    valid_responses["emo_label"] == valid_responses["emo_answer"]
+                ) & (valid_responses["cause_label"] == valid_responses["cause_answer"])
+            
             category_results = valid_responses.groupby("coarse_category")["accuracy"].mean().reset_index()
             results = category_results.set_index("coarse_category").to_dict()["accuracy"]
             results["Overall"] = valid_responses["accuracy"].mean()
