@@ -125,6 +125,7 @@ def normalize_answer(value: Any) -> List[str]:
                 return result
     
     # Fallback: extract all single letters from the string
+    # Note: Restricts to A-F range which covers typical multiple choice options
     letters = re.findall(r'\b([A-Fa-f])\b', s)
     if letters:
         return [l.upper() for l in letters]
@@ -167,8 +168,16 @@ def extract_json_heuristic(s: str) -> Optional[Dict[str, Any]]:
         pass
     
     # Heuristic extraction of key-value pairs
-    # Pattern: "key" : value (where value can be string, number, null, or array)
-    pattern = r'"([^"]+)"\s*:\s*("(?:[^"\\]|\\.)*"|[\d.]+|null|true|false|\[(?:[^\[\]]*|\[[^\[\]]*\])*\])'
+    # Pattern breakdown:
+    #   "([^"]+)"       - Capture the key (quoted string without quotes inside)
+    #   \s*:\s*         - Colon with optional whitespace
+    #   (               - Start value capture group
+    #     "(?:[^"\\]|\\.)*"  - String value (handles escaped chars)
+    #     |[\d.]+           - Numeric value
+    #     |null|true|false  - Boolean/null literals
+    #     |\[[^\]]*\]       - Simple array (no nested arrays to avoid ReDoS)
+    #   )               - End value capture group
+    pattern = r'"([^"]+)"\s*:\s*("(?:[^"\\]|\\.)*"|[\d.]+|null|true|false|\[[^\]]*\])'
     
     result = {}
     for match in re.finditer(pattern, json_str, re.IGNORECASE):
@@ -209,6 +218,27 @@ def answers_match(label: str, answer_list: List[str], policy: str = "any") -> bo
         return answer_list[0] == label_upper
     else:  # "any" policy (default)
         return label_upper in answer_list
+
+
+def is_answer_missing(answer: Any, answer_norm: str) -> bool:
+    """
+    Check if an answer is considered missing (None AND empty after normalization).
+    
+    An answer is considered missing only when:
+    - The answer itself is None, AND
+    - The normalized answer string is empty
+    
+    This allows for cases where the raw answer was successfully normalized even if
+    the parsed answer is None.
+    
+    Args:
+        answer: The parsed answer value (can be None)
+        answer_norm: The normalized answer string
+        
+    Returns:
+        True if the answer is missing, False otherwise.
+    """
+    return answer is None and (answer_norm == '' or answer_norm is None)
 
 
 class Batch:
@@ -306,7 +336,6 @@ class Batch:
                 # The content is a JSON string; parse it
                 inner: Optional[Dict[str, Any]] = None
                 parse_error = False
-                raw_content = content_str  # Keep raw content for debugging
                 
                 if isinstance(content_str, str):
                     s = content_str.strip()
@@ -599,9 +628,9 @@ class Batch:
 
 
             if task == 'EU':
-                # Skip EU rows missing both normalized answers (empty norm means couldn't parse)
-                if (e_answ is None or e_answ_norm == '') and (c_answ is None or c_answ_norm == ''):
-                    print(f"Skipping EU_{qid}: missing answer_q1 or answer_q2")
+                # Skip EU rows missing both answers (can't evaluate without at least one)
+                if is_answer_missing(e_answ, e_answ_norm) and is_answer_missing(c_answ, c_answ_norm):
+                    print(f"Skipping EU_{qid}: missing both answer_q1 and answer_q2")
                     continue
                     
                  #from task files
@@ -638,7 +667,7 @@ class Batch:
 
             elif task == 'EA':
                 # Skip EA rows missing answer (empty norm means couldn't parse)
-                if answ is None and answ_norm == '':
+                if is_answer_missing(answ, answ_norm):
                     print(f"Skipping EA_{qid}: missing answer")
                     continue
             
