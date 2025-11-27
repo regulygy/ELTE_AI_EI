@@ -8,7 +8,26 @@ from pathlib import Path
 from datetime import datetime
 import pandas as pd
 from data import DataLoader
+from typing import List, Dict, Any, Optional
 
+
+def strip_markdown_fences(s: str) -> str:
+    """
+    Strip Markdown code fences from a string if present.
+    Supports triple and quadruple backticks with optional language tags.
+    
+    Examples of supported formats:
+    - ```json\n{...}\n```
+    - ````json\n{...}\n````
+    - ```\n{...}\n```
+    - ````\n{...}\n````
+    """
+    # Pattern matches: opening fence (``` or ````), optional language tag, content, closing fence
+    pattern = r'^(`{3,4})(\w*)\s*\n?(.*?)\n?\1\s*$'
+    match = re.match(pattern, s.strip(), re.DOTALL)
+    if match:
+        return match.group(3).strip()
+    return s
 
 
 class Batch:
@@ -94,6 +113,14 @@ class Batch:
                 inner: Optional[Dict[str, Any]] = None
                 if isinstance(content_str, str):
                     s = content_str.strip()
+                    
+                    # Strip Markdown code fences if present (```json ... ``` or ```` ... ````)
+                    s = strip_markdown_fences(s)
+                    
+                    # Strip accidental outer quotes (single or double)
+                    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+                        s = s[1:-1]
+                    
                     try:
                         inner = json.loads(s)
                     except json.JSONDecodeError:
