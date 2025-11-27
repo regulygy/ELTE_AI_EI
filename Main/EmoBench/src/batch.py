@@ -21,12 +21,18 @@ def strip_markdown_fences(s: str) -> str:
     - ````\n{...}\n````
     - ```\n{...}\n```
     """
-    # Pattern to match Markdown code fences (triple or quadruple backticks)
-    # with optional language tag
-    pattern = r'^[`]{3,4}[a-zA-Z]*\s*\n?(.*?)\n?[`]{3,4}\s*$'
-    match = re.match(pattern, s, re.DOTALL)
+    # Try quadruple backticks first (must be matched separately to ensure count matches)
+    pattern_4 = r'^````[a-zA-Z]*\s*\n?(.*?)\n?````\s*$'
+    match = re.match(pattern_4, s, re.DOTALL)
     if match:
         return match.group(1).strip()
+    
+    # Try triple backticks
+    pattern_3 = r'^```[a-zA-Z]*\s*\n?(.*?)\n?```\s*$'
+    match = re.match(pattern_3, s, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    
     return s
 
 
@@ -116,10 +122,6 @@ class Batch:
                     
                     # Strip Markdown code fences if present (```json ... ``` or similar)
                     s = strip_markdown_fences(s)
-                    
-                    # Handle accidental outer quotes (single or double)
-                    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
-                        s = s[1:-1]
                     
                     try:
                         inner = json.loads(s)
