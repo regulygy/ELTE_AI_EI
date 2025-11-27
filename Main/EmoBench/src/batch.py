@@ -141,16 +141,33 @@ class Batch:
                     # Strip Markdown code fences if present (```json ... ``` or similar)
                     s = strip_markdown_fences(s)
                     
-                    # Strip matching outer single or double quotes around the entire JSON blob
-                    if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
-                        s = s[1:-1]
-                    
                     try:
-                        inner = json.loads(s)
+                        parsed = json.loads(s)
+                        # Ensure result is a dict; if not, wrap it
+                        if isinstance(parsed, dict):
+                            inner = parsed
+                        else:
+                            inner = {"content": parsed}
+                            parse_error = True
                     except json.JSONDecodeError:
-                        # Fallback if it's not valid JSON (keep raw text)
-                        inner = {"content": content_str}
-                        parse_error = True
+                        # Try stripping matching outer single or double quotes around the entire JSON blob
+                        if len(s) >= 2 and ((s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))):
+                            stripped = s[1:-1]
+                            try:
+                                parsed = json.loads(stripped)
+                                if isinstance(parsed, dict):
+                                    inner = parsed
+                                else:
+                                    inner = {"content": parsed}
+                                    parse_error = True
+                            except json.JSONDecodeError:
+                                # Fallback if it's not valid JSON (keep processed text)
+                                inner = {"content": s}
+                                parse_error = True
+                        else:
+                            # Fallback if it's not valid JSON (keep processed text)
+                            inner = {"content": s}
+                            parse_error = True
                 elif isinstance(content_str, dict):
                     inner = content_str
                 else:
@@ -474,8 +491,8 @@ class Batch:
         if task == 'EA':
             # Only evaluate rows with both label and answer present
             valid_responses = responses[
-                responses["label"].notna() & 
-                responses["answer"].notna()
+                (responses["label"].notna()) & 
+                (responses["answer"].notna())
             ]
             if valid_responses.empty:
                 print(f"No valid EA responses to evaluate (missing label or answer)")
@@ -488,10 +505,10 @@ class Batch:
         elif task == 'EU':
             # Only evaluate rows with emo_label, emo_answer, cause_label, cause_answer present
             valid_responses = responses[
-                responses["emo_label"].notna() & 
-                responses["emo_answer"].notna() &
-                responses["cause_label"].notna() &
-                responses["cause_answer"].notna()
+                (responses["emo_label"].notna()) & 
+                (responses["emo_answer"].notna()) &
+                (responses["cause_label"].notna()) &
+                (responses["cause_answer"].notna())
             ]
             if valid_responses.empty:
                 print(f"No valid EU responses to evaluate (missing labels or answers)")
