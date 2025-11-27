@@ -18,15 +18,21 @@ def strip_markdown_fences(s: str) -> str:
     
     Examples of supported formats:
     - ```json\n{...}\n```
-    - ````json\n{...}\n````
-    - ```\n{...}\n```
     - ````\n{...}\n````
+    - ```\n{...}\n```
     """
-    # Pattern matches: opening fence (``` or ````), optional language tag, content, closing fence
-    pattern = r'^(`{3,4})(\w*)\s*\n?(.*?)\n?\1\s*$'
-    match = re.match(pattern, s.strip(), re.DOTALL)
+    # Try quadruple backticks first (must be matched separately to ensure count matches)
+    pattern_4 = r'^````[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?````\s*$'
+    match = re.match(pattern_4, s, re.DOTALL)
     if match:
-        return match.group(3).strip()
+        return match.group(1).strip()
+    
+    # Try triple backticks
+    pattern_3 = r'^```[a-zA-Z0-9+\-]*\s*\n?(.*?)\n?```\s*$'
+    match = re.match(pattern_3, s, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    
     return s
 
 
@@ -114,7 +120,7 @@ class Batch:
                 if isinstance(content_str, str):
                     s = content_str.strip()
                     
-                    # Strip Markdown code fences if present (```json ... ``` or ```` ... ````)
+                    # Strip Markdown code fences if present (```json ... ``` or similar)
                     s = strip_markdown_fences(s)
                     
                     try:
