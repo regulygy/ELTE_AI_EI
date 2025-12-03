@@ -628,10 +628,9 @@ class Batch:
 
 
             if task == 'EU':
-                # Skip EU rows missing both answers (can't evaluate without at least one)
-                if is_answer_missing(e_answ, e_answ_norm) and is_answer_missing(c_answ, c_answ_norm):
-                    print(f"Skipping EU_{qid}: missing both answer_q1 and answer_q2")
-                    continue
+                # Compute missing flags for EU task
+                emo_missing = is_answer_missing(e_answ, e_answ_norm)
+                cause_missing = is_answer_missing(c_answ, c_answ_norm)
                     
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
@@ -657,19 +656,19 @@ class Batch:
                         "emo_answer": f"{e_answ}" if e_answ else "",
                         "emo_answer_raw": f"{e_answ_raw}" if e_answ_raw else "",
                         "emo_answer_norm": f"{e_answ_norm}" if e_answ_norm else "",
+                        "emo_missing": emo_missing,
                         "cause_label": f"{cause_label}",
                         "cause_answer": f"{c_answ}" if c_answ else "",
                         "cause_answer_raw": f"{c_answ_raw}" if c_answ_raw else "",
-                        "cause_answer_norm": f"{c_answ_norm}" if c_answ_norm else ""
+                        "cause_answer_norm": f"{c_answ_norm}" if c_answ_norm else "",
+                        "cause_missing": cause_missing
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
 
             elif task == 'EA':
-                # Skip EA rows missing answer (empty norm means couldn't parse)
-                if is_answer_missing(answ, answ_norm):
-                    print(f"Skipping EA_{qid}: missing answer")
-                    continue
+                # Compute missing flag for EA task
+                answer_missing = is_answer_missing(answ, answ_norm)
             
                 #from task files
                 category = df_ida.loc[(qid,language),'category']
@@ -687,7 +686,8 @@ class Batch:
                         "label": f"{label}",
                         "answer": f"{answ}" if answ else "",
                         "answer_raw": f"{answ_raw}" if answ_raw else "",
-                        "answer_norm": f"{answ_norm}" if answ_norm else ""
+                        "answer_norm": f"{answ_norm}" if answ_norm else "",
+                        "answer_missing": answer_missing
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
