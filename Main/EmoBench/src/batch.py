@@ -722,8 +722,9 @@ class Batch:
         results = {}
         
         if task == 'EA':
-            # Only evaluate rows with both label and answer_norm present (or answer for backwards compat)
-            # Use answer_norm if available, otherwise fall back to answer
+            # Only evaluate rows with both label and answer present
+            # Filter requires at least one of (answer_norm, answer) to be non-null
+            # Evaluation tries answer_norm first, then falls back to answer
             if 'answer_norm' in responses.columns:
                 valid_responses = responses[
                     (responses["label"].notna()) & 
@@ -773,8 +774,9 @@ class Batch:
             results = category_results.set_index("category").to_dict()["accuracy"]
             results["Overall"] = valid_responses["accuracy"].mean()
         elif task == 'EU':
-            # Only evaluate rows with emo_label, emo_answer, cause_label, cause_answer present
-            # Use normalized answers if available
+            # Only evaluate rows with both emotion AND cause answers present
+            # For each answer type (emo/cause), at least one of (_norm, non-_norm) must be non-null
+            # Evaluation tries _norm first, then falls back to non-_norm for each
             if 'emo_answer_norm' in responses.columns:
                 valid_responses = responses[
                     (responses["emo_label"].notna()) & 
