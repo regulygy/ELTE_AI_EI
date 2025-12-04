@@ -1,5 +1,4 @@
 import os
-import yaml
 import json
 import string
 import re
@@ -7,7 +6,6 @@ from utils import load_yaml, save_eval_results, get_response_format
 from pathlib import Path
 from datetime import datetime
 import pandas as pd
-from data import DataLoader
 from typing import List, Dict, Any, Optional
 
 
@@ -722,123 +720,112 @@ class Batch:
         results = {}
         
         if task == 'EA':
-            # Only evaluate rows with both label and answer present
-            # Filter requires at least one of (answer_norm, answer) to be non-null
-            # Evaluation tries answer_norm first, then falls back to answer
-            if 'answer_norm' in responses.columns:
-                valid_responses = responses[
-                    (responses["label"].notna()) & 
-                    (responses["answer_norm"].notna() | responses["answer"].notna())
-                ].copy()
+            # Include all rows with a valid label - missing answers count as incorrect
+            valid_responses = responses[responses["label"].notna()].copy()
+            
+            if valid_responses.empty:
+                print(f"No valid EA responses to evaluate (missing labels)")
+                return
+            
+            # Use any-match policy: label matches if it's in the normalized answer list
+            # Missing/null answers return False (incorrect)
+            def ea_accuracy(row):
+                label = row.get("label", "")
+                answer_norm = row.get("answer_norm")
+                answer = row.get("answer")
                 
-                # Use any-match policy: label matches if it's in the normalized answer list
-                def ea_accuracy(row):
-                    label = row.get("label", "")
-                    answer_norm = row.get("answer_norm")
-                    answer = row.get("answer")
-                    
-                    # Try normalized answer first
-                    if pd.notna(answer_norm):
-                        answer_list = normalize_answer(answer_norm)
-                        if answers_match(label, answer_list, policy="any"):
-                            return True
-                    
-                    # Fall back to direct answer comparison
-                    if pd.notna(answer):
-                        answer_list = normalize_answer(answer)
-                        if answers_match(label, answer_list, policy="any"):
-                            return True
-                        # Direct string comparison for backwards compatibility
-                        if str(answer).strip().upper() == str(label).strip().upper():
-                            return True
-                    
-                    return False
+                # Try normalized answer first
+                if pd.notna(answer_norm) and str(answer_norm).strip() != '':
+                    answer_list = normalize_answer(answer_norm)
+                    if answers_match(label, answer_list, policy="any"):
+                        return True
                 
-                if valid_responses.empty:
-                    print(f"No valid EA responses to evaluate (missing label or answer)")
-                    return
-                valid_responses["accuracy"] = valid_responses.apply(ea_accuracy, axis=1)
+                # Fall back to direct answer comparison
+                if pd.notna(answer):
+                    answer_list = normalize_answer(answer)
+                    if answers_match(label, answer_list, policy="any"):
+                        return True
+                    # Direct string comparison for backwards compatibility
+                    if str(answer).strip().upper() == str(label).strip().upper():
+                        return True
+                
+                # Missing or unmatched answer counts as incorrect
+                return False
+            
+            valid_responses["accuracy"] = valid_responses.apply(ea_accuracy, axis=1)
+            
+            # Report how many responses had missing answers
+            if 'answer_norm' in valid_responses.columns:
+                missing_count = ((valid_responses["answer"].isna()) & 
+                                 (valid_responses["answer_norm"].isna() | (valid_responses["answer_norm"].astype(str).str.strip() == ''))).sum()
             else:
-                # Backwards compatibility: simple comparison
-                valid_responses = responses[
-                    (responses["label"].notna()) & 
-                    (responses["answer"].notna())
-                ]
-                if valid_responses.empty:
-                    print(f"No valid EA responses to evaluate (missing label or answer)")
-                    return
-                valid_responses = valid_responses.copy()
-                valid_responses["accuracy"] = valid_responses["label"] == valid_responses["answer"]
+                missing_count = valid_responses["answer"].isna().sum()
+            if missing_count > 0:
+                print(f"Note: {missing_count} EA responses had missing answers (counted as incorrect)")
             
             category_results = valid_responses.groupby("category")["accuracy"].mean().reset_index()
             results = category_results.set_index("category").to_dict()["accuracy"]
             results["Overall"] = valid_responses["accuracy"].mean()
         elif task == 'EU':
-            # Only evaluate rows with both emotion AND cause answers present
-            # For each answer type (emo/cause), at least one of (_norm, non-_norm) must be non-null
-            # Evaluation tries _norm first, then falls back to non-_norm for each
-            if 'emo_answer_norm' in responses.columns:
-                valid_responses = responses[
-                    (responses["emo_label"].notna()) & 
-                    (responses["emo_answer_norm"].notna() | responses["emo_answer"].notna()) &
-                    (responses["cause_label"].notna()) &
-                    (responses["cause_answer_norm"].notna() | responses["cause_answer"].notna())
-                ].copy()
+            # Include all rows with valid labels - missing answers count as incorrect
+            valid_responses = responses[
+                (responses["emo_label"].notna()) & 
+                (responses["cause_label"].notna())
+            ].copy()
+            
+            if valid_responses.empty:
+                print(f"No valid EU responses to evaluate (missing labels)")
+                return
+            
+            # Use any-match policy for both emo and cause
+            # Missing/null answers return False (incorrect)
+            def eu_accuracy(row):
+                emo_label = row.get("emo_label", "")
+                cause_label = row.get("cause_label", "")
+                emo_answer_norm = row.get("emo_answer_norm")
+                cause_answer_norm = row.get("cause_answer_norm")
+                emo_answer = row.get("emo_answer")
+                cause_answer = row.get("cause_answer")
                 
-                # Use any-match policy for both emo and cause
-                def eu_accuracy(row):
-                    emo_label = row.get("emo_label", "")
-                    cause_label = row.get("cause_label", "")
-                    emo_answer_norm = row.get("emo_answer_norm")
-                    cause_answer_norm = row.get("cause_answer_norm")
-                    emo_answer = row.get("emo_answer")
-                    cause_answer = row.get("cause_answer")
-                    
-                    # Check emotion match
-                    emo_match = False
-                    if pd.notna(emo_answer_norm):
-                        emo_list = normalize_answer(emo_answer_norm)
-                        emo_match = answers_match(emo_label, emo_list, policy="any")
-                    if not emo_match and pd.notna(emo_answer):
-                        emo_list = normalize_answer(emo_answer)
-                        emo_match = answers_match(emo_label, emo_list, policy="any")
-                        if not emo_match:
-                            # Direct comparison for backwards compatibility
-                            emo_match = str(emo_answer).strip().upper() == str(emo_label).strip().upper()
-                    
-                    # Check cause match
-                    cause_match = False
-                    if pd.notna(cause_answer_norm):
-                        cause_list = normalize_answer(cause_answer_norm)
-                        cause_match = answers_match(cause_label, cause_list, policy="any")
-                    if not cause_match and pd.notna(cause_answer):
-                        cause_list = normalize_answer(cause_answer)
-                        cause_match = answers_match(cause_label, cause_list, policy="any")
-                        if not cause_match:
-                            # Direct comparison for backwards compatibility
-                            cause_match = str(cause_answer).strip().upper() == str(cause_label).strip().upper()
-                    
-                    return emo_match and cause_match
+                # Check emotion match
+                emo_match = False
+                if pd.notna(emo_answer_norm) and str(emo_answer_norm).strip() != '':
+                    emo_list = normalize_answer(emo_answer_norm)
+                    emo_match = answers_match(emo_label, emo_list, policy="any")
+                if not emo_match and pd.notna(emo_answer):
+                    emo_list = normalize_answer(emo_answer)
+                    emo_match = answers_match(emo_label, emo_list, policy="any")
+                    if not emo_match:
+                        # Direct comparison for backwards compatibility
+                        emo_match = str(emo_answer).strip().upper() == str(emo_label).strip().upper()
                 
-                if valid_responses.empty:
-                    print(f"No valid EU responses to evaluate (missing labels or answers)")
-                    return
-                valid_responses["accuracy"] = valid_responses.apply(eu_accuracy, axis=1)
+                # Check cause match
+                cause_match = False
+                if pd.notna(cause_answer_norm) and str(cause_answer_norm).strip() != '':
+                    cause_list = normalize_answer(cause_answer_norm)
+                    cause_match = answers_match(cause_label, cause_list, policy="any")
+                if not cause_match and pd.notna(cause_answer):
+                    cause_list = normalize_answer(cause_answer)
+                    cause_match = answers_match(cause_label, cause_list, policy="any")
+                    if not cause_match:
+                        # Direct comparison for backwards compatibility
+                        cause_match = str(cause_answer).strip().upper() == str(cause_label).strip().upper()
+                
+                return emo_match and cause_match
+            
+            valid_responses["accuracy"] = valid_responses.apply(eu_accuracy, axis=1)
+            
+            # Report how many responses had missing answers
+            if 'emo_answer_norm' in valid_responses.columns:
+                missing_emo = ((valid_responses["emo_answer"].isna()) & 
+                               (valid_responses["emo_answer_norm"].isna() | (valid_responses["emo_answer_norm"].astype(str).str.strip() == ''))).sum()
+                missing_cause = ((valid_responses["cause_answer"].isna()) & 
+                                 (valid_responses["cause_answer_norm"].isna() | (valid_responses["cause_answer_norm"].astype(str).str.strip() == ''))).sum()
             else:
-                # Backwards compatibility: simple comparison
-                valid_responses = responses[
-                    (responses["emo_label"].notna()) & 
-                    (responses["emo_answer"].notna()) &
-                    (responses["cause_label"].notna()) &
-                    (responses["cause_answer"].notna())
-                ]
-                if valid_responses.empty:
-                    print(f"No valid EU responses to evaluate (missing labels or answers)")
-                    return
-                valid_responses = valid_responses.copy()
-                valid_responses["accuracy"] = (
-                    valid_responses["emo_label"] == valid_responses["emo_answer"]
-                ) & (valid_responses["cause_label"] == valid_responses["cause_answer"])
+                missing_emo = valid_responses["emo_answer"].isna().sum()
+                missing_cause = valid_responses["cause_answer"].isna().sum()
+            if missing_emo > 0 or missing_cause > 0:
+                print(f"Note: {missing_emo} EU responses had missing emotion answers, {missing_cause} had missing cause answers (counted as incorrect)")
             
             category_results = valid_responses.groupby("coarse_category")["accuracy"].mean().reset_index()
             results = category_results.set_index("coarse_category").to_dict()["accuracy"]
