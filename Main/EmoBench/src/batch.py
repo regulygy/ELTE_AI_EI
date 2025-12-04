@@ -390,7 +390,7 @@ class Batch:
                     inner["answer_q1"] = normalized_list[0] if normalized_list else None
                 else:
                     inner["answer_q1_raw"] = None
-                    inner["answer_q1_norm"] = ""
+                    inner["answer_q1_norm"] = None
                 
                 # For answer_q2
                 if inner.get("answer_q2") is not None:
@@ -400,7 +400,7 @@ class Batch:
                     inner["answer_q2"] = normalized_list[0] if normalized_list else None
                 else:
                     inner["answer_q2_raw"] = None
-                    inner["answer_q2_norm"] = ""
+                    inner["answer_q2_norm"] = None
                 
                 # For answer (EA tasks)
                 if inner.get("answer") is not None:
@@ -410,7 +410,7 @@ class Batch:
                     inner["answer"] = normalized_list[0] if normalized_list else None
                 else:
                     inner["answer_raw"] = None
-                    inner["answer_norm"] = ""
+                    inner["answer_norm"] = None
 
                 row = {"custom_id": custom_id, "qid": qid, "task": task, "parse_error": parse_error, **inner}
                 rows.append(row)
@@ -628,11 +628,6 @@ class Batch:
 
 
             if task == 'EU':
-                # Skip EU rows missing both answers (can't evaluate without at least one)
-                if is_answer_missing(e_answ, e_answ_norm) and is_answer_missing(c_answ, c_answ_norm):
-                    print(f"Skipping EU_{qid}: missing both answer_q1 and answer_q2")
-                    continue
-                    
                  #from task files
                 c_cat = df_idu.loc[(qid, language), 'coarse_category']
                 f_cat = df_idu.loc[(qid, language), 'finegrained_category']
@@ -654,23 +649,18 @@ class Batch:
                         "coarse_category": f"{c_cat}",
                         "finegrained_category": f"{f_cat}",
                         "emo_label": f"{emo_label}",
-                        "emo_answer": f"{e_answ}" if e_answ else "",
-                        "emo_answer_raw": f"{e_answ_raw}" if e_answ_raw else "",
-                        "emo_answer_norm": f"{e_answ_norm}" if e_answ_norm else "",
+                        "emo_answer": e_answ,
+                        "emo_answer_raw": e_answ_raw,
+                        "emo_answer_norm": e_answ_norm,
                         "cause_label": f"{cause_label}",
-                        "cause_answer": f"{c_answ}" if c_answ else "",
-                        "cause_answer_raw": f"{c_answ_raw}" if c_answ_raw else "",
-                        "cause_answer_norm": f"{c_answ_norm}" if c_answ_norm else ""
+                        "cause_answer": c_answ,
+                        "cause_answer_raw": c_answ_raw,
+                        "cause_answer_norm": c_answ_norm
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
 
             elif task == 'EA':
-                # Skip EA rows missing answer (empty norm means couldn't parse)
-                if is_answer_missing(answ, answ_norm):
-                    print(f"Skipping EA_{qid}: missing answer")
-                    continue
-            
                 #from task files
                 category = df_ida.loc[(qid,language),'category']
                 choices = df_ida.loc[(qid, language), 'choices']
@@ -685,9 +675,9 @@ class Batch:
                         "lang": f"{language}",
                         "category": f"{category}",
                         "label": f"{label}",
-                        "answer": f"{answ}" if answ else "",
-                        "answer_raw": f"{answ_raw}" if answ_raw else "",
-                        "answer_norm": f"{answ_norm}" if answ_norm else ""
+                        "answer": answ,
+                        "answer_raw": answ_raw,
+                        "answer_norm": answ_norm
                     }
                     f.write(json.dumps(payload, ensure_ascii=False))
                     f.write("\n")
@@ -737,24 +727,23 @@ class Batch:
             if 'answer_norm' in responses.columns:
                 valid_responses = responses[
                     (responses["label"].notna()) & 
-                    ((responses["answer_norm"].notna() & (responses["answer_norm"] != '')) |
-                     (responses["answer"].notna() & (responses["answer"] != '')))
+                    (responses["answer_norm"].notna() | responses["answer"].notna())
                 ].copy()
                 
                 # Use any-match policy: label matches if it's in the normalized answer list
                 def ea_accuracy(row):
                     label = row.get("label", "")
-                    answer_norm = row.get("answer_norm", "")
-                    answer = row.get("answer", "")
+                    answer_norm = row.get("answer_norm")
+                    answer = row.get("answer")
                     
                     # Try normalized answer first
-                    if answer_norm:
+                    if pd.notna(answer_norm):
                         answer_list = normalize_answer(answer_norm)
                         if answers_match(label, answer_list, policy="any"):
                             return True
                     
                     # Fall back to direct answer comparison
-                    if answer:
+                    if pd.notna(answer):
                         answer_list = normalize_answer(answer)
                         if answers_match(label, answer_list, policy="any"):
                             return True
@@ -789,28 +778,26 @@ class Batch:
             if 'emo_answer_norm' in responses.columns:
                 valid_responses = responses[
                     (responses["emo_label"].notna()) & 
-                    ((responses["emo_answer_norm"].notna() & (responses["emo_answer_norm"] != '')) |
-                     (responses["emo_answer"].notna() & (responses["emo_answer"] != ''))) &
+                    (responses["emo_answer_norm"].notna() | responses["emo_answer"].notna()) &
                     (responses["cause_label"].notna()) &
-                    ((responses["cause_answer_norm"].notna() & (responses["cause_answer_norm"] != '')) |
-                     (responses["cause_answer"].notna() & (responses["cause_answer"] != '')))
+                    (responses["cause_answer_norm"].notna() | responses["cause_answer"].notna())
                 ].copy()
                 
                 # Use any-match policy for both emo and cause
                 def eu_accuracy(row):
                     emo_label = row.get("emo_label", "")
                     cause_label = row.get("cause_label", "")
-                    emo_answer_norm = row.get("emo_answer_norm", "")
-                    cause_answer_norm = row.get("cause_answer_norm", "")
-                    emo_answer = row.get("emo_answer", "")
-                    cause_answer = row.get("cause_answer", "")
+                    emo_answer_norm = row.get("emo_answer_norm")
+                    cause_answer_norm = row.get("cause_answer_norm")
+                    emo_answer = row.get("emo_answer")
+                    cause_answer = row.get("cause_answer")
                     
                     # Check emotion match
                     emo_match = False
-                    if emo_answer_norm:
+                    if pd.notna(emo_answer_norm):
                         emo_list = normalize_answer(emo_answer_norm)
                         emo_match = answers_match(emo_label, emo_list, policy="any")
-                    if not emo_match and emo_answer:
+                    if not emo_match and pd.notna(emo_answer):
                         emo_list = normalize_answer(emo_answer)
                         emo_match = answers_match(emo_label, emo_list, policy="any")
                         if not emo_match:
@@ -819,10 +806,10 @@ class Batch:
                     
                     # Check cause match
                     cause_match = False
-                    if cause_answer_norm:
+                    if pd.notna(cause_answer_norm):
                         cause_list = normalize_answer(cause_answer_norm)
                         cause_match = answers_match(cause_label, cause_list, policy="any")
-                    if not cause_match and cause_answer:
+                    if not cause_match and pd.notna(cause_answer):
                         cause_list = normalize_answer(cause_answer)
                         cause_match = answers_match(cause_label, cause_list, policy="any")
                         if not cause_match:
