@@ -445,6 +445,17 @@ class Batch:
     def _is_ecot_enabled(self) -> bool:
         """Check if ecot is enabled (not None and not the string "None")."""
         return self.use_ecot is not None and self.use_ecot != "None"
+
+    def _google_thinking_budget(self) -> int:
+        if not (self._is_ecot_enabled() or self.use_cot):
+            return 0
+        budget_map = {
+            "minimal": 0,
+            "low": 256,
+            "medium": 1024,
+            "high": 2048,
+        }
+        return budget_map.get(self.reasoning, 1024)
   
     def write_batch(self) -> None:
         if "gemini" in self.model_path.lower():
@@ -876,6 +887,7 @@ class Batch:
             tokens = 2048
         else:
             tokens = 50
+        thinking_budget = self._google_thinking_budget()
 
         sys_prompt = self.prompts["sys"][self.lang]
 
@@ -902,7 +914,7 @@ class Batch:
                             "temperature": 1,
                             "maxOutputTokens": tokens,
                             "responseMimeType": "application/json",
-                            "thinkingConfig": {"thinkingBudget": 0},
+                            "thinkingConfig": {"thinkingBudget": thinking_budget},
                         },
                     },
                 }
@@ -930,7 +942,7 @@ class Batch:
                             "temperature": 1,
                             "maxOutputTokens": tokens,
                             "responseMimeType": "application/json",
-                            "thinkingConfig": {"thinkingBudget": 0},
+                            "thinkingConfig": {"thinkingBudget": thinking_budget},
                         },
                     },
                 }
