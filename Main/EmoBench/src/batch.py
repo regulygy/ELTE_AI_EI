@@ -461,6 +461,8 @@ class Batch:
 
     def _should_use_google_batch_format(self) -> bool:
         model = str(self.model_path or "").strip().lower()
+        if not model:
+            return False
         return (
             model.startswith("gemini")
             or model.startswith("models/gemini")
@@ -886,6 +888,9 @@ class Batch:
         return None  
 
     def write_batch_Google(self) -> None:
+        if not str(self.model_path or "").strip():
+            raise ValueError("model_path must be provided for Google batch generation")
+
         batch_dir = self.batch_naming()
 
         df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
@@ -912,20 +917,23 @@ class Batch:
                 emo_choices = self.srank_choices(emotion_choices)
                 qformat = get_response_format(task='EU', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {qformat} "
+                generation_config = {
+                    "temperature": 1,
+                    "maxOutputTokens": tokens,
+                    "responseMimeType": "application/json",
+                }
+                if thinking_budget > 0:
+                    generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
 
                 payload = {
                     "key": f"EU_{qid}",
                     "request": {
+                        "model": self.model_path,
                         "systemInstruction": {"parts": [{"text": sys_prompt}]},
                         "contents": [
                             {"role": "user", "parts": [{"text": task_prompt}]}
                         ],
-                        "generationConfig": {
-                            "temperature": 1,
-                            "maxOutputTokens": tokens,
-                            "responseMimeType": "application/json",
-                            "thinkingConfig": {"thinkingBudget": thinking_budget},
-                        },
+                        "generationConfig": generation_config,
                     },
                 }
                 f.write(json.dumps(payload, ensure_ascii=False))
@@ -940,20 +948,23 @@ class Batch:
                 choices = self.srank_choices(ch)
                 qformat = get_response_format(task='EA', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
+                generation_config = {
+                    "temperature": 1,
+                    "maxOutputTokens": tokens,
+                    "responseMimeType": "application/json",
+                }
+                if thinking_budget > 0:
+                    generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
 
                 payload = {
                     "key": f"EA_{qid}",
                     "request": {
+                        "model": self.model_path,
                         "systemInstruction": {"parts": [{"text": sys_prompt}]},
                         "contents": [
                             {"role": "user", "parts": [{"text": task_prompt}]}
                         ],
-                        "generationConfig": {
-                            "temperature": 1,
-                            "maxOutputTokens": tokens,
-                            "responseMimeType": "application/json",
-                            "thinkingConfig": {"thinkingBudget": thinking_budget},
-                        },
+                        "generationConfig": generation_config,
                     },
                 }
                 f.write(json.dumps(payload, ensure_ascii=False))
