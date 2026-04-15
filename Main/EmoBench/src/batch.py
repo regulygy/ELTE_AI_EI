@@ -246,6 +246,7 @@ class Batch:
         "medium": 1024,
         "high": 2048,
     }
+    GOOGLE_DEFAULT_THINKING_BUDGET = GOOGLE_THINKING_BUDGETS["medium"]
     GOOGLE_MAX_TOKENS_WITH_REASONING = 2048
     GOOGLE_MAX_TOKENS_BASE = 50
   
@@ -457,7 +458,7 @@ class Batch:
     def _google_thinking_budget(self) -> int:
         if not (self._is_ecot_enabled() or self.use_cot):
             return 0
-        return self.GOOGLE_THINKING_BUDGETS.get(self.reasoning, 1024)
+        return self.GOOGLE_THINKING_BUDGETS.get(self.reasoning, self.GOOGLE_DEFAULT_THINKING_BUDGET)
 
     def _should_use_google_batch_format(self) -> bool:
         model = str(self.model_path or "").strip().lower()
@@ -889,7 +890,7 @@ class Batch:
 
     def write_batch_Google(self) -> None:
         if not str(self.model_path or "").strip():
-            raise ValueError("model_path must be provided for Google batch generation")
+            raise ValueError("model_path must be provided and non-empty for Google batch generation")
 
         batch_dir = self.batch_naming()
 
