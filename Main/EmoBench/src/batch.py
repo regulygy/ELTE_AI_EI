@@ -240,6 +240,14 @@ def is_answer_missing(answer: Any, answer_norm: str) -> bool:
 
 
 class Batch:
+    GOOGLE_THINKING_BUDGETS = {
+        "minimal": 128,
+        "low": 256,
+        "medium": 1024,
+        "high": 2048,
+    }
+    GOOGLE_MAX_TOKENS_WITH_REASONING = 2048
+    GOOGLE_MAX_TOKENS_BASE = 50
   
     def __init__(self, use_cot, use_ecot,
                model_type ="openai",
@@ -449,16 +457,10 @@ class Batch:
     def _google_thinking_budget(self) -> int:
         if not (self._is_ecot_enabled() or self.use_cot):
             return 0
-        budget_map = {
-            "minimal": 128,
-            "low": 256,
-            "medium": 1024,
-            "high": 2048,
-        }
-        return budget_map.get(self.reasoning, 1024)
+        return self.GOOGLE_THINKING_BUDGETS.get(self.reasoning, 1024)
 
     def _should_use_google_batch_format(self) -> bool:
-        model = (self.model_path or "").strip().lower()
+        model = str(self.model_path or "").strip().lower()
         return (
             model.startswith("gemini")
             or model.startswith("models/gemini")
@@ -892,9 +894,9 @@ class Batch:
         mi_ea = df_ea.set_index(["qid", "language"])
 
         if self._is_ecot_enabled() or self.use_cot:
-            tokens = 2048
+            tokens = self.GOOGLE_MAX_TOKENS_WITH_REASONING
         else:
-            tokens = 50
+            tokens = self.GOOGLE_MAX_TOKENS_BASE
         thinking_budget = self._google_thinking_budget()
 
         sys_prompt = self.prompts["sys"][self.lang]
