@@ -447,6 +447,9 @@ class Batch:
         return self.use_ecot is not None and self.use_ecot != "None"
   
     def write_batch(self) -> None:
+        if "gemini" in self.model_path.lower():
+            self.write_batch_Google()
+            return
 
         batch_dir = self.batch_naming() 
         
@@ -862,130 +865,75 @@ class Batch:
         return None  
 
     def write_batch_Google(self) -> None:
+        batch_dir = self.batch_naming()
 
-        batch_dir = self.batch_naming() 
-        
-        # Load data files once outside the loops for performance
         df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
         mi_eu = df_eu.set_index(["qid", "language"])
         df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
         mi_ea = df_ea.set_index(["qid", "language"])
-        
-        # include : "temperature" = 0.6, "top_p" = 0.9 if not default
+
+        if self._is_ecot_enabled() or self.use_cot:
+            tokens = 2048
+        else:
+            tokens = 50
+
+        sys_prompt = self.prompts["sys"][self.lang]
+
         with open(batch_dir, "a", encoding="utf-8") as f:
-            for i in range (1, 201): #first EU tasks (EA later)
-                qid=i
-
+            for i in range(1, 201):
+                qid = i
                 scenario = mi_eu.at[(i, self.lang), "scenario"]
-                subject  = mi_eu.at[(i, self.lang), "subject"]
-                emotion_choices  = mi_eu.at[(i, self.lang), "emotion_choices"]
-                cause_choices = mi_eu.at[(i, self.lang), "cause_choices"]   
-                c_choices = self.srank_choices(cause_choices)         
+                subject = mi_eu.at[(i, self.lang), "subject"]
+                emotion_choices = mi_eu.at[(i, self.lang), "emotion_choices"]
+                cause_choices = mi_eu.at[(i, self.lang), "cause_choices"]
+                c_choices = self.srank_choices(cause_choices)
                 emo_choices = self.srank_choices(emotion_choices)
-                reasoning = self.reasoning
-                
-
-                
-
-                if self._is_ecot_enabled():
-                    reson = self.responses["reasoning"][self.lang]
-                    subver = self.use_ecot
-                    ver = "ecot"
-                    tokens = 2048
-                elif self.use_cot :
-                    reson = self.responses["reasoning"][self.lang]
-                    ver = "cot"
-                    subver = None
-                    tokens = 2048
-                else:
-                    reson = ""
-                    ver = "base"
-                    subver = None
-                    tokens = 50
-                
-                qformat= get_response_format(task = 'EU', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
-
-                if subver != None :
-                    COT = self.responses[ver][subver][self.lang]
-                elif subver == None :
-                    COT = self.responses[ver][self.lang]
-
-                sys_prompt =  self.prompts["sys"][self.lang]
-
+                qformat = get_response_format(task='EU', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {qformat} "
 
                 payload = {
                     "key": f"EU_{qid}",
                     "request": {
-                        "content": self.model_path,
-                        "reasoning_effort": reasoning,
-                        "max_completion_tokens": tokens,           # keep as int if it's numeric
-                        "messages": [
-                            {"role": "system", "content": sys_prompt},
-                            {"role": "user", "content": task_prompt},
+                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                        "contents": [
+                            {"role": "user", "parts": [{"text": task_prompt}]}
                         ],
-                    "generation_config": {"temperature":1, "thinking_budget": 0, }
+                        "generationConfig": {
+                            "temperature": 1,
+                            "maxOutputTokens": tokens,
+                            "responseMimeType": "application/json",
+                            "thinkingConfig": {"thinkingBudget": 0},
+                        },
                     },
                 }
-
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
 
-            
-            for i in range (1, 201): #now EA tasks 
-                qid=i
+            for i in range(1, 201):
+                qid = i
                 scenario = mi_ea.at[(i, self.lang), "scenario"]
-                subject  = mi_ea.at[(i, self.lang), "subject"]
-                ch  = mi_ea.at[(i, self.lang), "choices"]
-                q_type   = mi_ea.at[(i, self.lang), "question type"]
+                subject = mi_ea.at[(i, self.lang), "subject"]
+                ch = mi_ea.at[(i, self.lang), "choices"]
+                q_type = mi_ea.at[(i, self.lang), "question type"]
                 choices = self.srank_choices(ch)
-                reasoning = self.reasoning
-                
-
-                
-
-                if self._is_ecot_enabled():
-                    reson = self.responses["reasoning"][self.lang]
-                    subver = self.use_ecot
-                    ver = "ecot"
-                    tokens = 2048
-                elif self.use_cot :
-                    reson = self.responses["reasoning"][self.lang]
-                    ver = "cot"
-                    subver = None
-                    tokens = 2048
-                else:
-                    reson = ""
-                    ver = "base"
-                    subver = None
-                    tokens = 50
-                
-                qformat= get_response_format(task = 'EA', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
-                if subver != None :
-                    COT = self.responses[ver][subver][self.lang]
-                elif subver == None :
-                    COT = self.responses[ver][self.lang]
-
-                sys_prompt =  self.prompts["sys"][self.lang]
-
+                qformat = get_response_format(task='EA', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
-                
-                
+
                 payload = {
-                    "custom_id": f"EA_{qid}",
-                    "method": "POST",
-                    "url": "/v1/chat/completions",
-                    "body": {
-                        "model": self.model_path,
-                        "reasoning_effort": reasoning,
-                        "max_completion_tokens": tokens,           # keep as int if it's numeric
-                        "messages": [
-                            {"role": "system", "content": sys_prompt},
-                            {"role": "user", "content": task_prompt},
+                    "key": f"EA_{qid}",
+                    "request": {
+                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
+                        "contents": [
+                            {"role": "user", "parts": [{"text": task_prompt}]}
                         ],
+                        "generationConfig": {
+                            "temperature": 1,
+                            "maxOutputTokens": tokens,
+                            "responseMimeType": "application/json",
+                            "thinkingConfig": {"thinkingBudget": 0},
+                        },
                     },
                 }
-
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
 
