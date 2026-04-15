@@ -450,15 +450,23 @@ class Batch:
         if not (self._is_ecot_enabled() or self.use_cot):
             return 0
         budget_map = {
-            "minimal": 0,
+            "minimal": 128,
             "low": 256,
             "medium": 1024,
             "high": 2048,
         }
         return budget_map.get(self.reasoning, 1024)
+
+    def _should_use_google_batch_format(self) -> bool:
+        model = (self.model_path or "").strip().lower()
+        return (
+            model.startswith("gemini")
+            or model.startswith("models/gemini")
+            or model.startswith("google/gemini")
+        )
   
     def write_batch(self) -> None:
-        if "gemini" in self.model_path.lower():
+        if self._should_use_google_batch_format():
             self.write_batch_Google()
             return
 
