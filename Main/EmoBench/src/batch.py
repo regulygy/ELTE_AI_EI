@@ -377,9 +377,24 @@ class Batch:
 
                 obj = self.translate_gemini_output(obj)
 
-                # Guard against custom_id being None or non-string
+                # Guard against missing custom_id; also support key/customId/nested request ids
                 custom_id = obj.get("custom_id")
-                if custom_id is None or not isinstance(custom_id, str):
+                if custom_id is None:
+                    req_obj = obj.get("request")
+                    req_obj = req_obj if isinstance(req_obj, dict) else {}
+                    custom_id = (
+                        obj.get("key")
+                        or obj.get("customId")
+                        or req_obj.get("custom_id")
+                        or req_obj.get("customId")
+                    )
+                if custom_id is None:
+                    print(f"Skipping line {i}: custom_id is None or not a string")
+                    continue
+                if not isinstance(custom_id, str):
+                    custom_id = str(custom_id)
+                custom_id = custom_id.strip()
+                if not custom_id:
                     print(f"Skipping line {i}: custom_id is None or not a string")
                     continue
                 
