@@ -267,6 +267,80 @@ class Batch:
         self.reasoning = reasoning
         self.batch_path = batch_path
 
+    def translate_gemini_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Translate a Gemini batch prediction line to the OpenAI-like schema used by parser/evaluator.
+
+        Input (Gemini) shape:
+        {
+            "key": "EA_1",
+            "response": {
+                "candidates": [{"content": {"parts": [{"text": "..."}]}}]
+            }
+        }
+
+        Output shape:
+        {
+            "custom_id": "EA_1",
+            "response": {
+                "status_code": 200,
+                "body": {"choices": [{"message": {"content": "..."}}]}
+            },
+            "error": None
+        }
+        """
+        if not isinstance(obj, dict):
+            return obj
+
+        # Already in expected OpenAI-like format
+        if "custom_id" in obj:
+            return obj
+
+        key = obj.get("key")
+        response = obj.get("response") or {}
+        candidates = response.get("candidates") if isinstance(response, dict) else None
+        is_gemini_output = isinstance(key, str) and isinstance(candidates, list)
+        if not is_gemini_output:
+            return obj
+
+        content_text = ""
+        for cand in candidates:
+            content = (cand or {}).get("content") or {}
+            parts = content.get("parts") or []
+            if not isinstance(parts, list):
+                continue
+            text_chunks = []
+            for part in parts:
+                if isinstance(part, dict):
+                    text = part.get("text")
+                    if isinstance(text, str):
+                        text_chunks.append(text)
+            candidate_text = "".join(text_chunks).strip()
+            if candidate_text:
+                content_text = candidate_text
+                break
+
+        # Keep empty/malformed generations as empty JSON object so they are counted as missing answers.
+        if not content_text:
+            content_text = "{}"
+
+        return {
+            "custom_id": key,
+            "response": {
+                "status_code": 200,
+                "body": {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": content_text
+                            }
+                        }
+                    ]
+                },
+            },
+            "error": None,
+        }
+
     def parse_batch_jsonl_to_df(self, path: str) -> pd.DataFrame:
         """
         Parse a JSONL file of batch responses where each line looks like the provided example.
@@ -296,6 +370,8 @@ class Batch:
                     # Skip bad JSON lines
                     print(f"Skipping line {i}: invalid JSON - {e}")
                     continue
+
+                obj = self.translate_gemini_output(obj)
 
                 # Guard against custom_id being None or non-string
                 custom_id = obj.get("custom_id")
