@@ -1,9 +1,14 @@
 import argparse
 import numpy as np
 from random import seed
-from data import DataLoader
-from model import LLM
-from batch import Batch
+try:
+    from .data import DataLoader
+    from .model import LLM
+    from .batch import Batch
+except ImportError:
+    from data import DataLoader
+    from model import LLM
+    from batch import Batch
 
 # Set random seeds for reproducibility
 seed(1234)

@@ -3,7 +3,10 @@ import json
 import yaml
 import string
 import pandas as pd
-from utils import load_yaml, save_gen_results, save_eval_results, get_latest_run_file
+try:
+    from .utils import load_yaml, save_gen_results, save_eval_results, get_latest_run_file
+except ImportError:
+    from utils import load_yaml, save_gen_results, save_eval_results, get_latest_run_file
 from tqdm.auto import tqdm
 
 letters = string.ascii_uppercase
