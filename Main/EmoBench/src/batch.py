@@ -616,7 +616,7 @@ class Batch:
 
                 sys_prompt =  self.prompts["sys"][self.lang]
 
-                task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {qformat} "
+                task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel that way? ## Choices for Question 2: {c_choices} ## {qformat}"
 
                 payload = {
                     "custom_id": f"EU_{qid}",
@@ -1009,7 +1009,7 @@ class Batch:
                 c_choices = self.srank_choices(cause_choices)
                 emo_choices = self.srank_choices(emotion_choices)
                 qformat = get_response_format(task='EU', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
-                task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {qformat} "
+                task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel that way? ## Choices for Question 2: {c_choices} ## {qformat}"
                 generation_config = {
                     "temperature": 1,
                     "maxOutputTokens": tokens,
@@ -1044,7 +1044,7 @@ class Batch:
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
                 
                 
-                payload = payload = {
+                payload = {
                     "key": f"EA_{qid}",
                     "request": {
                         "model": self.model_path,
