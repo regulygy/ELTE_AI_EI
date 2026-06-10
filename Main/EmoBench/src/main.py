@@ -1,4 +1,5 @@
 import argparse
+import os
 import numpy as np
 from random import seed
 try:
@@ -63,8 +64,12 @@ if __name__ == "__main__":
             batch_path = args.batch_path)
         batch.write_batch()
     elif args.create_batch and args.eval_only :
-        #run batch eval 
-        print("batch eval development in progress please contact hell for warm tea")
+        # run batch eval
+        if not args.batch_path or not str(args.batch_path).strip():
+            parser.error("--batch_path is required when using --create_batch with --eval_only.")
+        if not os.path.exists(args.batch_path):
+            parser.error(f"--batch_path does not exist: {args.batch_path}")
+        print(f"Running batch evaluation from: {args.batch_path}")
         
         batch = Batch(use_cot=args.use_cot,
             use_ecot= args.use_ecot,
