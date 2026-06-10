@@ -5,7 +5,10 @@ import torch
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline
-from utils import load_yaml, get_response_format, parse_json_response, get_model_name
+try:
+    from .utils import load_yaml, get_response_format, parse_json_response, get_model_name
+except ImportError:
+    from utils import load_yaml, get_response_format, parse_json_response, get_model_name
 
 load_dotenv("./.env")
 

@@ -276,6 +276,81 @@ class Batch:
         self.reasoning = reasoning
         self.batch_path = batch_path
 
+    def translate_gemini_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Translate a Gemini batch prediction line to the OpenAI-like schema used by parser/evaluator.
+
+        Input (Gemini) shape:
+        {
+            "key": "EA_1",
+            "response": {
+                "candidates": [{"content": {"parts": [{"text": "..."}]}}]
+            }
+        }
+
+        Output shape:
+        {
+            "custom_id": "EA_1",
+            "response": {
+                "status_code": 200,
+                "body": {"choices": [{"message": {"content": "..."}}]}
+            },
+            "error": None
+        }
+        """
+        if not isinstance(obj, dict):
+            return obj
+
+        # Already in expected OpenAI-like format
+        if "custom_id" in obj:
+            return obj
+
+        key = obj.get("key")
+        response = obj.get("response") or {}
+        candidates = response.get("candidates") if isinstance(response, dict) else None
+        is_gemini_output = key is not None and ("request" in obj or isinstance(response, dict))
+        if not is_gemini_output:
+            return obj
+
+        content_text = ""
+        if isinstance(candidates, list):
+            for cand in candidates:
+                content = (cand or {}).get("content") or {}
+                parts = content.get("parts") or []
+                if not isinstance(parts, list):
+                    continue
+                text_chunks = []
+                for part in parts:
+                    if isinstance(part, dict):
+                        text = part.get("text")
+                        if isinstance(text, str):
+                            text_chunks.append(text)
+                candidate_text = "".join(text_chunks).strip()
+                if candidate_text:
+                    content_text = candidate_text
+                    break
+
+        # Keep empty/malformed generations as empty JSON object so they are counted as missing answers.
+        if not content_text:
+            content_text = "{}"
+
+        return {
+            "custom_id": str(key),
+            "response": {
+                "status_code": 200,
+                "body": {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": content_text
+                            }
+                        }
+                    ]
+                },
+            },
+            "error": None,
+        }
+
     def parse_batch_jsonl_to_df(self, path: str) -> pd.DataFrame:
         """
         Parse a JSONL file of batch responses where each line looks like the provided example.
@@ -306,12 +381,29 @@ class Batch:
                     print(f"Skipping line {i}: invalid JSON - {e}")
                     continue
 
-                # Guard against custom_id being None or non-string
+                obj = self.translate_gemini_output(obj)
+
+                # Guard against missing custom_id; also support key/customId/nested request ids
                 custom_id = obj.get("custom_id")
-                if custom_id is None or not isinstance(custom_id, str):
+                if custom_id is None:
+                    req_obj = obj.get("request")
+                    req_obj = req_obj if isinstance(req_obj, dict) else {}
+                    custom_id = (
+                        obj.get("key")
+                        or obj.get("customId")
+                        or req_obj.get("custom_id")
+                        or req_obj.get("customId")
+                    )
+                if custom_id is None:
                     print(f"Skipping line {i}: custom_id is None or not a string")
                     continue
-                
+                if not isinstance(custom_id, str):
+                    custom_id = str(custom_id)
+                custom_id = custom_id.strip()
+                if not custom_id:
+                    print(f"Skipping line {i}: custom_id is None or not a string")
+                    continue
+                    
                 parts = custom_id.split("_", 1)  # limit to 2 parts just in case
                 if len(parts) != 2 or not parts[0] or not parts[1]:
                     print(f"Skipping line {i}: custom_id is not in expected 'TASK_QID' format: {custom_id}")
@@ -930,13 +1022,14 @@ class Batch:
                     "key": f"EU_{qid}",
                     "request": {
                         "model": self.model_path,
-                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
-                        "contents": [
-                            {"role": "user", "parts": [{"text": task_prompt}]}
-                        ],
-                        "generationConfig": generation_config,
-                    },
-                }
+                        "systemInstruction":  {"parts":
+                            [{"text": sys_prompt}]},
+                        "contents": [{
+                            "role": "user", "parts": task_prompt
+                        }],
+                        "generationConfig": {"temperature": 1,  "maxOutputTokens": tokens, "thinkingConfig": {"thinkingBudget": 0}}}
+                        }
+
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
 
@@ -949,25 +1042,20 @@ class Batch:
                 choices = self.srank_choices(ch)
                 qformat = get_response_format(task='EA', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
-                generation_config = {
-                    "temperature": 1,
-                    "maxOutputTokens": tokens,
-                    "responseMimeType": "application/json",
-                }
-                if thinking_budget > 0:
-                    generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
-
-                payload = {
+                
+                
+                payload = payload = {
                     "key": f"EA_{qid}",
                     "request": {
                         "model": self.model_path,
-                        "systemInstruction": {"parts": [{"text": sys_prompt}]},
-                        "contents": [
-                            {"role": "user", "parts": [{"text": task_prompt}]}
-                        ],
-                        "generationConfig": generation_config,
-                    },
-                }
+                        "systemInstruction":  {"parts":
+                            [{"text": sys_prompt}]},
+                        "contents": [{
+                            "role": "user", "parts": task_prompt
+                        }],
+                        "generationConfig": {"temperature": 1,  "maxOutputTokens": tokens, "thinkingConfig": {"thinkingBudget": 0}}}
+                        }
+
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
 
