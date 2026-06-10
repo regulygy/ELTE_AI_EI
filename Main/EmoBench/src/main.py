@@ -32,6 +32,7 @@ if __name__ == "__main__":
         choices=["openai", "openai-compatible", "HF"],
     )
     parser.add_argument("--model_path", type=str, default="gpt-5-nano")
+    parser.add_argument("--model_type", type=str, choices=["None", "OpenAI", "Google", "Anthropic", "other"],default="OpenAI")
     parser.add_argument("--lang", type=str, default="all", choices=LANGS + ["all"])
     parser.add_argument("--task", type=str, default="all", choices=TASKS + ["all"])
     parser.add_argument("--device", type=int, default=-1)
@@ -52,17 +53,31 @@ if __name__ == "__main__":
 
     # branch in local vs batch creation
     if args.create_batch and not args.eval_only:
-        batch = Batch(use_cot=args.use_cot,
-            use_ecot= args.use_ecot,
-            model_type =args.model_type,
-            model_path= args.model_path, 
-            task=args.task, 
-            lang=args.lang, 
-            data_path="data",  
-            eval_only=args.eval_only,
-            reasoning = args.reasoning,
-            batch_path = args.batch_path)
-        batch.write_batch()
+        if args.model_type == "OpenAI"
+            batch = Batch(use_cot=args.use_cot,
+                use_ecot= args.use_ecot,
+                model_type =args.model_type,
+                model_path= args.model_path, 
+                task=args.task, 
+                lang=args.lang, 
+                data_path="data",  
+                eval_only=args.eval_only,
+                reasoning = args.reasoning,
+                batch_path = args.batch_path)
+            batch.write_batch()
+        elif args.model_type == "Google"
+            batch = Batch(use_cot=args.use_cot,
+                use_ecot= args.use_ecot,
+                model_type =args.model_type,
+                model_path= args.model_path, 
+                task=args.task, 
+                lang=args.lang, 
+                data_path="data",  
+                eval_only=args.eval_only,
+                reasoning = args.reasoning,
+                batch_path = args.batch_path)
+            batch.write_batch_Google()
+
     elif args.create_batch and args.eval_only :
         # run batch eval
         if not args.batch_path or not str(args.batch_path).strip():
@@ -71,18 +86,30 @@ if __name__ == "__main__":
             parser.error(f"--batch_path does not exist: {args.batch_path}")
         print(f"Running batch evaluation from: {args.batch_path}")
         
-        batch = Batch(use_cot=args.use_cot,
-            use_ecot= args.use_ecot,
-            model_type =args.model_type,
-            model_path= args.model_path, 
-            task=args.task, 
-            lang=args.lang, 
-            data_path="data",  
-            eval_only=args.eval_only,
-            reasoning = args.reasoning,
-            batch_path = args.batch_path)
-        batch.batch_eval()
-        
+        if args.model_type == "OpenAI"
+            batch = Batch(use_cot=args.use_cot,
+                use_ecot= args.use_ecot,
+                model_type =args.model_type,
+                model_path= args.model_path, 
+                task=args.task, 
+                lang=args.lang, 
+                data_path="data",  
+                eval_only=args.eval_only,
+                reasoning = args.reasoning,
+                batch_path = args.batch_path)
+            batch.batch_eval()
+        if args.model_type == "Google"
+            batch = Batch(use_cot=args.use_cot,
+                use_ecot= args.use_ecot,
+                model_type =args.model_type,
+                model_path= args.model_path, 
+                task=args.task, 
+                lang=args.lang, 
+                data_path="data",  
+                eval_only=args.eval_only,
+                reasoning = args.reasoning,
+                batch_path = args.batch_path)
+            batch.batch_eval()
     else:
     # Initialize the LLM
         llm = LLM(
