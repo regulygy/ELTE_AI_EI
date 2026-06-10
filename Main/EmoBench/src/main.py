@@ -53,7 +53,7 @@ if __name__ == "__main__":
 
     # branch in local vs batch creation
     if args.create_batch and not args.eval_only:
-        if args.model_type == "OpenAI"
+        if args.model_type == "OpenAI":
             batch = Batch(use_cot=args.use_cot,
                 use_ecot= args.use_ecot,
                 model_type =args.model_type,
@@ -65,7 +65,7 @@ if __name__ == "__main__":
                 reasoning = args.reasoning,
                 batch_path = args.batch_path)
             batch.write_batch()
-        elif args.model_type == "Google"
+        elif args.model_type == "Google":
             batch = Batch(use_cot=args.use_cot,
                 use_ecot= args.use_ecot,
                 model_type =args.model_type,
@@ -86,7 +86,7 @@ if __name__ == "__main__":
             parser.error(f"--batch_path does not exist: {args.batch_path}")
         print(f"Running batch evaluation from: {args.batch_path}")
         
-        if args.model_type == "OpenAI"
+        if args.model_type == "OpenAI":
             batch = Batch(use_cot=args.use_cot,
                 use_ecot= args.use_ecot,
                 model_type =args.model_type,
@@ -98,7 +98,7 @@ if __name__ == "__main__":
                 reasoning = args.reasoning,
                 batch_path = args.batch_path)
             batch.batch_eval()
-        if args.model_type == "Google"
+        if args.model_type == "Google":
             batch = Batch(use_cot=args.use_cot,
                 use_ecot= args.use_ecot,
                 model_type =args.model_type,
