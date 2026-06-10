@@ -394,7 +394,7 @@ class Batch:
                 if not custom_id:
                     print(f"Skipping line {i}: custom_id is None or not a string")
                     continue
-                
+                    
                 parts = custom_id.split("_", 1)  # limit to 2 parts just in case
                 if len(parts) != 2 or not parts[0] or not parts[1]:
                     print(f"Skipping line {i}: custom_id is not in expected 'TASK_QID' format: {custom_id}")
