@@ -2,10 +2,7 @@ import os
 import json
 import string
 import re
-try:
-    from .utils import load_yaml, save_eval_results, get_response_format
-except ImportError:
-    from utils import load_yaml, save_eval_results, get_response_format
+from utils import load_yaml, save_eval_results, get_response_format
 from pathlib import Path
 from datetime import datetime
 import pandas as pd
@@ -1012,16 +1009,14 @@ class Batch:
                 payload = {
                     "key": f"EU_{qid}",
                     "request": {
-                        "content": self.model_path,
-                        "reasoning_effort": reasoning,
-                        "max_completion_tokens": tokens,           # keep as int if it's numeric
-                        "messages": [
-                            {"role": "system", "content": sys_prompt},
-                            {"role": "user", "content": task_prompt},
-                        ],
-                    "generation_config": {"temperature":1, "thinking_budget": 0, }
-                    },
-                }
+                        "model": self.model_path,
+                        "systemInstruction":  {"parts":
+                            [{"text": sys_prompt}]},
+                        "contents": [{
+                            "role": "user", "parts": task_prompt
+                        }],
+                        "generationConfig": {"temperature": 1,  "maxOutputTokens": tokens, "thinkingConfig": {"thinkingBudget": 0}}}
+                        }
 
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
@@ -1066,20 +1061,17 @@ class Batch:
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
                 
                 
-                payload = {
-                    "custom_id": f"EA_{qid}",
-                    "method": "POST",
-                    "url": "/v1/chat/completions",
-                    "body": {
+                payload = payload = {
+                    "key": f"EA_{qid}",
+                    "request": {
                         "model": self.model_path,
-                        "reasoning_effort": reasoning,
-                        "max_completion_tokens": tokens,           # keep as int if it's numeric
-                        "messages": [
-                            {"role": "system", "content": sys_prompt},
-                            {"role": "user", "content": task_prompt},
-                        ],
-                    },
-                }
+                        "systemInstruction":  {"parts":
+                            [{"text": sys_prompt}]},
+                        "contents": [{
+                            "role": "user", "parts": task_prompt
+                        }],
+                        "generationConfig": {"temperature": 1,  "maxOutputTokens": tokens, "thinkingConfig": {"thinkingBudget": 0}}}
+                        }
 
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
