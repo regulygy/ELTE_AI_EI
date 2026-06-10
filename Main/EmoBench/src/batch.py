@@ -240,6 +240,15 @@ def is_answer_missing(answer: Any, answer_norm: str) -> bool:
 
 
 class Batch:
+    GOOGLE_THINKING_BUDGETS = {
+        "minimal": 128,
+        "low": 256,
+        "medium": 1024,
+        "high": 2048,
+    }
+    GOOGLE_DEFAULT_THINKING_BUDGET = GOOGLE_THINKING_BUDGETS["medium"]
+    GOOGLE_MAX_TOKENS_WITH_REASONING = 2048
+    GOOGLE_MAX_TOKENS_BASE = 50
   
     def __init__(self, use_cot, use_ecot,
                model_type ="openai",
@@ -537,8 +546,26 @@ class Batch:
     def _is_ecot_enabled(self) -> bool:
         """Check if ecot is enabled (not None and not the string "None")."""
         return self.use_ecot is not None and self.use_ecot != "None"
+
+    def _google_thinking_budget(self) -> int:
+        if not (self._is_ecot_enabled() or self.use_cot):
+            return 0
+        return self.GOOGLE_THINKING_BUDGETS.get(self.reasoning, self.GOOGLE_DEFAULT_THINKING_BUDGET)
+
+    def _should_use_google_batch_format(self) -> bool:
+        model = str(self.model_path or "").strip().lower()
+        if not model:
+            return False
+        return (
+            model.startswith("gemini")
+            or model.startswith("models/gemini")
+            or model.startswith("google/gemini")
+        )
   
     def write_batch(self) -> None:
+        if self._should_use_google_batch_format():
+            self.write_batch_Google()
+            return
 
         batch_dir = self.batch_naming() 
         
@@ -954,57 +981,42 @@ class Batch:
         return None  
 
     def write_batch_Google(self) -> None:
+        if not str(self.model_path or "").strip():
+            raise ValueError("model_path must be provided and non-empty for Google batch generation")
 
-        batch_dir = self.batch_naming() 
-        
-        # Load data files once outside the loops for performance
+        batch_dir = self.batch_naming()
+
         df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
         mi_eu = df_eu.set_index(["qid", "language"])
         df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
         mi_ea = df_ea.set_index(["qid", "language"])
-        
-        # include : "temperature" = 0.6, "top_p" = 0.9 if not default
+
+        if self._is_ecot_enabled() or self.use_cot:
+            tokens = self.GOOGLE_MAX_TOKENS_WITH_REASONING
+        else:
+            tokens = self.GOOGLE_MAX_TOKENS_BASE
+        thinking_budget = self._google_thinking_budget()
+
+        sys_prompt = self.prompts["sys"][self.lang]
+
         with open(batch_dir, "a", encoding="utf-8") as f:
-            for i in range (1, 201): #first EU tasks (EA later)
-                qid=i
-
+            for i in range(1, 201):
+                qid = i
                 scenario = mi_eu.at[(i, self.lang), "scenario"]
-                subject  = mi_eu.at[(i, self.lang), "subject"]
-                emotion_choices  = mi_eu.at[(i, self.lang), "emotion_choices"]
-                cause_choices = mi_eu.at[(i, self.lang), "cause_choices"]   
-                c_choices = self.srank_choices(cause_choices)         
+                subject = mi_eu.at[(i, self.lang), "subject"]
+                emotion_choices = mi_eu.at[(i, self.lang), "emotion_choices"]
+                cause_choices = mi_eu.at[(i, self.lang), "cause_choices"]
+                c_choices = self.srank_choices(cause_choices)
                 emo_choices = self.srank_choices(emotion_choices)
-                reasoning = self.reasoning
-                
-
-                
-
-                if self._is_ecot_enabled():
-                    reson = self.responses["reasoning"][self.lang]
-                    subver = self.use_ecot
-                    ver = "ecot"
-                    tokens = 2048
-                elif self.use_cot :
-                    reson = self.responses["reasoning"][self.lang]
-                    ver = "cot"
-                    subver = None
-                    tokens = 2048
-                else:
-                    reson = ""
-                    ver = "base"
-                    subver = None
-                    tokens = 50
-                
-                qformat= get_response_format(task = 'EU', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
-
-                if subver != None :
-                    COT = self.responses[ver][subver][self.lang]
-                elif subver == None :
-                    COT = self.responses[ver][self.lang]
-
-                sys_prompt =  self.prompts["sys"][self.lang]
-
+                qformat = get_response_format(task='EU', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel these emotions in this situation? ## Choices for Question 2: {c_choices}; {qformat} "
+                generation_config = {
+                    "temperature": 1,
+                    "maxOutputTokens": tokens,
+                    "responseMimeType": "application/json",
+                }
+                if thinking_budget > 0:
+                    generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
 
                 payload = {
                     "key": f"EU_{qid}",
@@ -1021,43 +1033,14 @@ class Batch:
                 f.write(json.dumps(payload, ensure_ascii=False))
                 f.write("\n")
 
-            
-            for i in range (1, 201): #now EA tasks 
-                qid=i
+            for i in range(1, 201):
+                qid = i
                 scenario = mi_ea.at[(i, self.lang), "scenario"]
-                subject  = mi_ea.at[(i, self.lang), "subject"]
-                ch  = mi_ea.at[(i, self.lang), "choices"]
-                q_type   = mi_ea.at[(i, self.lang), "question type"]
+                subject = mi_ea.at[(i, self.lang), "subject"]
+                ch = mi_ea.at[(i, self.lang), "choices"]
+                q_type = mi_ea.at[(i, self.lang), "question type"]
                 choices = self.srank_choices(ch)
-                reasoning = self.reasoning
-                
-
-                
-
-                if self._is_ecot_enabled():
-                    reson = self.responses["reasoning"][self.lang]
-                    subver = self.use_ecot
-                    ver = "ecot"
-                    tokens = 2048
-                elif self.use_cot :
-                    reson = self.responses["reasoning"][self.lang]
-                    ver = "cot"
-                    subver = None
-                    tokens = 2048
-                else:
-                    reson = ""
-                    ver = "base"
-                    subver = None
-                    tokens = 50
-                
-                qformat= get_response_format(task = 'EA', lang = self.lang, use_cot= self.use_cot, use_ecot=self.use_ecot)
-                if subver != None :
-                    COT = self.responses[ver][subver][self.lang]
-                elif subver == None :
-                    COT = self.responses[ver][self.lang]
-
-                sys_prompt =  self.prompts["sys"][self.lang]
-
+                qformat = get_response_format(task='EA', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"## Scenario {scenario} ## Question: In this scenario, what is the most effective {q_type} for {subject}? ## Choices: {choices} ;{qformat}"
                 
                 
