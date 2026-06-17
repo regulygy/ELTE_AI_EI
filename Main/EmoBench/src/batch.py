@@ -1020,7 +1020,7 @@ class Batch:
                         "systemInstruction":  {"parts":
                             [{"text": sys_prompt}]},
                         "contents": [{
-                            "role": "user", "parts": task_prompt
+                            "role": "user", "parts":[{"text": task_prompt]}
                         }],
                         "generationConfig": {"temperature": 1,  "maxOutputTokens": tokens, "thinkingConfig": {"thinkingBudget": 0}}}
                         }
