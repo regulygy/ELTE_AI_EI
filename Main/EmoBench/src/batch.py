@@ -1011,8 +1011,7 @@ class Batch:
                 qformat = get_response_format(task='EU', lang=self.lang, use_cot=self.use_cot, use_ecot=self.use_ecot)
                 task_prompt = f"{scenario}, ## Question 1: What emotion(s) would {subject} ultimately feel in this situation?  ## Choices for Question 1: {emo_choices} ## Question 2: Why would {subject} feel that way? ## Choices for Question 2: {c_choices} ## {qformat}"
                 
-                if thinking_budget > 0:
-                    generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
+               
 
                 payload = {
                     "key": f"EU_{qid}",
