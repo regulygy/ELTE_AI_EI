@@ -1123,6 +1123,8 @@ class Batch:
                     "params":{
                         "model": self.model_path,
                         "max_tokens": tokens,
+                        "thinking":{"type": "disabled"},
+
                         "messages": [
                             {"role": "user", "content": task_prompt}],
                         "system":f"{sys_prompt}",
@@ -1179,6 +1181,7 @@ class Batch:
                     "params":{
                         "model": self.model_path,
                         "max_tokens": tokens,
+                        "thinking":{"type": "disabled"},
                         "messages": [
                             {"role": "user", "content": task_prompt}],
                         "system":f"{sys_prompt}",
