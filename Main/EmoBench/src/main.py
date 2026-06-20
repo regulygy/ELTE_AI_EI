@@ -72,6 +72,18 @@ if __name__ == "__main__":
                 reasoning = args.reasoning,
                 batch_path = args.batch_path)
             batch.write_batch_Google()
+        elif args.model_family == "Anthropic":
+            batch = Batch(use_cot=args.use_cot,
+                use_ecot= args.use_ecot,
+                model_type =args.model_type,
+                model_path= args.model_path, 
+                task=args.task, 
+                lang=args.lang, 
+                data_path="data",  
+                eval_only=args.eval_only,
+                reasoning = args.reasoning,
+                batch_path = args.batch_path)
+            batch.write_batch_Anthropic()
 
     elif args.create_batch and args.eval_only :
         # run batch eval
