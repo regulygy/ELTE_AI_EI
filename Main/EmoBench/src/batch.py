@@ -1194,3 +1194,59 @@ class Batch:
                 f.write("\n")
 
         print("batch finished, please check before uploading, check check")
+
+
+    def translate_Anthropic_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        
+        if not isinstance(obj, dict):
+            return obj
+
+        # Already in expected OpenAI-like format
+        if "custom_id" in obj:
+            return obj
+
+        key = obj.get("key")
+        response = obj.get("response") or {}
+        candidates = response.get("candidates") if isinstance(response, dict) else None
+        is_gemini_output = key is not None and ("request" in obj or isinstance(response, dict))
+        if not is_gemini_output:
+            return obj
+
+        content_text = ""
+        if isinstance(candidates, list):
+            for cand in candidates:
+                content = (cand or {}).get("content") or {}
+                parts = content.get("parts") or []
+                if not isinstance(parts, list):
+                    continue
+                text_chunks = []
+                for part in parts:
+                    if isinstance(part, dict):
+                        text = part.get("text")
+                        if isinstance(text, str):
+                            text_chunks.append(text)
+                candidate_text = "".join(text_chunks).strip()
+                if candidate_text:
+                    content_text = candidate_text
+                    break
+
+        # Keep empty/malformed generations as empty JSON object so they are counted as missing answers.
+        if not content_text:
+            content_text = "{}"
+
+        return {
+            "custom_id": str(key),
+            "response": {
+                "status_code": 200,
+                "body": {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": content_text
+                            }
+                        }
+                    ]
+                },
+            },
+            "error": None,
+        }
