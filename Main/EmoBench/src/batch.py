@@ -303,7 +303,7 @@ class Batch:
 
         # Already in expected OpenAI-like format
         if "custom_id" in obj:
-            return obj
+            return self.translate_Anthropic_output(obj)
 
         key = obj.get("key")
         response = obj.get("response") or {}
@@ -1200,17 +1200,14 @@ class Batch:
         
         if not isinstance(obj, dict):
             return obj
+               
 
-        # Already in expected OpenAI-like format
-        if "custom_id" in obj:
-            return obj
-
-        key = obj.get("key")
+        key = obj.get("custom_id")
         response = obj.get("response") or {}
         candidates = response.get("candidates") if isinstance(response, dict) else None
         is_gemini_output = key is not None and ("request" in obj or isinstance(response, dict))
-        if not is_gemini_output:
-            return obj
+        #if not is_gemini_output:
+            #return obj
 
         content_text = ""
         if isinstance(candidates, list):

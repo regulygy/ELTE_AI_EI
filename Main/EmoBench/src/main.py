@@ -105,7 +105,7 @@ if __name__ == "__main__":
                 reasoning = args.reasoning,
                 batch_path = args.batch_path)
             batch.batch_eval()
-        if args.model_family == "Google":
+        if args.model_family == "Google" or "Anthropic":
             batch = Batch(use_cot=args.use_cot,
                 use_ecot= args.use_ecot,
                 model_type =args.model_type,
@@ -117,6 +117,7 @@ if __name__ == "__main__":
                 reasoning = args.reasoning,
                 batch_path = args.batch_path)
             batch.batch_eval()
+        
     else:
     # Initialize the LLM
         llm = LLM(
