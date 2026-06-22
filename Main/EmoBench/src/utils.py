@@ -4,6 +4,7 @@ import re
 import yaml
 import json
 import argparse
+from pathlib import Path
 from tabulate import tabulate
 from datetime import datetime
 from pydantic import BaseModel, Field
@@ -12,8 +13,11 @@ from langchain_core.output_parsers import PydanticOutputParser
 # In-process cache to ensure a single run file is chosen once per (task, model, results_dir) per process.
 _RUN_FILE_CACHE = {}
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+EMOBENCH_ROOT = REPO_ROOT / "Main" / "EmoBench"
+
 # Default base results directory (can be overridden by RESULTS_DIR env var)
-DEFAULT_RESULTS_DIR = "/content/ELTE_ECOT/results"
+DEFAULT_RESULTS_DIR = str(REPO_ROOT / "results")
 
 
 def get_model_name(path):
@@ -46,7 +50,7 @@ def parse_json_response(res):
 
 def get_response_format(task, lang, use_cot, use_ecot):
     #File path change
-    res_config = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
+    res_config = load_yaml(str(EMOBENCH_ROOT / "src" / "configs" / "response.yaml"))
     res_format = """
 {statement}
 ```json
@@ -82,7 +86,7 @@ def _ensure_results_dir(task, results_dir=None):
     Ensure the results directory for the given task exists and return its path.
     results_dir can be an absolute path; if None the DEFAULT_RESULTS_DIR is used.
     """
-    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
+    base = results_dir or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     return file_dir
@@ -103,7 +107,7 @@ def get_next_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
     else:
             
             version = "base"
-    key = (task, model_name, version, "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR)
+    key = (task, model_name, version, results_dir or DEFAULT_RESULTS_DIR)
     if key in _RUN_FILE_CACHE:
         return _RUN_FILE_CACHE[key]
 
@@ -141,7 +145,7 @@ def get_latest_run_file(task, model_name, use_cot, use_ecot, results_dir=None):
             version = "base"
 
 
-    base = "/content/ELTE_ECOT/results" or DEFAULT_RESULTS_DIR
+    base = results_dir or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     if not os.path.exists(file_dir):
         return None
@@ -179,7 +183,7 @@ def save_eval_results(results, use_cot, use_ecot, task, lang, model_name, run_na
     Save aggregated evaluation results into {results_dir}/{task}/leaderboard.json.
     Existing leaderboard entries for the model/lang are preserved/updated.
     """
-    base = "/content/ELTE_ECOT/results"
+    base = results_dir or DEFAULT_RESULTS_DIR
     file_dir = os.path.join(base, task)
     os.makedirs(file_dir, exist_ok=True)
     file_name = os.path.join(file_dir, "leaderboard.json")

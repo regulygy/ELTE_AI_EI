@@ -267,11 +267,14 @@ class Batch:
         self.eval_only = eval_only
         self.model_name = model_path
         
-        self.data_path = f"/content/ELTE_ECOT/Main/EmoBench/{data_path}/{task}.jsonl"
-        self.prompts = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/prompts.yaml")
-        self.responses = load_yaml("/content/ELTE_ECOT/Main/EmoBench/src/configs/response.yaml")
-        self.ea_dir = "/content/ELTE_ECOT/results/EA"
-        self.eu_dir  = "/content/ELTE_ECOT/results/EU"
+        self.repo_root = Path(__file__).resolve().parents[3]
+        self.emobench_root = self.repo_root / "Main" / "EmoBench"
+        self.data_dir = self.emobench_root / data_path
+        self.data_path = str(self.data_dir / f"{task}.jsonl")
+        self.prompts = load_yaml(str(self.emobench_root / "src" / "configs" / "prompts.yaml"))
+        self.responses = load_yaml(str(self.emobench_root / "src" / "configs" / "response.yaml"))
+        self.ea_dir = str(self.repo_root / "results" / "EA")
+        self.eu_dir  = str(self.repo_root / "results" / "EU")
         self.letters = string.ascii_uppercase
         self.reasoning = reasoning
         self.batch_path = batch_path
@@ -576,7 +579,7 @@ class Batch:
             version = "base"
         model= self.model_path.replace('-', '_')
         batch_name = f"{model}_{self.lang}_{version}_{timestamp}.jsonl"
-        batches_dir = "/content/ELTE_ECOT/batches/"
+        batches_dir = str(self.repo_root / "batches")
         batch_dir = os.path.join(batches_dir, batch_name)
         #create the yaml file
         os.makedirs(batches_dir, exist_ok=True)
@@ -613,9 +616,9 @@ class Batch:
         batch_dir = self.batch_naming() 
         
         # Load data files once outside the loops for performance
-        df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
+        df_eu = pd.read_json(str(self.data_dir / "EU.jsonl"), lines=True)
         mi_eu = df_eu.set_index(["qid", "language"])
-        df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
+        df_ea = pd.read_json(str(self.data_dir / "EA.jsonl"), lines=True)
         mi_ea = df_ea.set_index(["qid", "language"])
         
         # include : "temperature" = 0.6, "top_p" = 0.9 if not default
@@ -743,8 +746,8 @@ class Batch:
         batch_path = self.batch_path
         batch_name = os.path.basename(batch_path)
         
-        df_EU = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines= True)
-        df_EA = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines= True)
+        df_EU = pd.read_json(str(self.data_dir / "EU.jsonl"), lines= True)
+        df_EA = pd.read_json(str(self.data_dir / "EA.jsonl"), lines= True)
         df_batch = self.parse_batch_jsonl_to_df(batch_path)
 
         # If no valid responses were parsed, print message and return
@@ -752,8 +755,8 @@ class Batch:
             print("No responses to evaluate")
             return
        
-        ea_path = "/content/ELTE_ECOT/results/EA" 
-        eu_path ="/content/ELTE_ECOT/results/EU"
+        ea_path = self.ea_dir
+        eu_path = self.eu_dir
         new_ea = os.path.join(ea_path, batch_name )
         new_eu = os.path.join(eu_path, batch_name )
 
@@ -1029,9 +1032,9 @@ class Batch:
 
         batch_dir = self.batch_naming()
 
-        df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
+        df_eu = pd.read_json(str(self.data_dir / "EU.jsonl"), lines=True)
         mi_eu = df_eu.set_index(["qid", "language"])
-        df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
+        df_ea = pd.read_json(str(self.data_dir / "EA.jsonl"), lines=True)
         mi_ea = df_ea.set_index(["qid", "language"])
 
         if self._is_ecot_enabled() or self.use_cot:
@@ -1107,9 +1110,9 @@ class Batch:
         batch_dir = self.batch_naming() 
         
         # Load data files once outside the loops for performance
-        df_eu = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EU.jsonl", lines=True)
+        df_eu = pd.read_json(str(self.data_dir / "EU.jsonl"), lines=True)
         mi_eu = df_eu.set_index(["qid", "language"])
-        df_ea = pd.read_json("/content/ELTE_ECOT/Main/EmoBench/data/EA.jsonl", lines=True)
+        df_ea = pd.read_json(str(self.data_dir / "EA.jsonl"), lines=True)
         mi_ea = df_ea.set_index(["qid", "language"])
         
         # include : "temperature" = 0.6, "top_p" = 0.9 if not default
