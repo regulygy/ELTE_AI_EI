@@ -364,7 +364,11 @@ class Batch:
 
         # Gemini-style output
         key = obj.get("key")
-        is_gemini_output = key is not None and isinstance(response, dict)
+        is_gemini_output = (
+            key is not None
+            and isinstance(response, dict)
+            and ("request" in obj or "candidates" in response)
+        )
         if is_gemini_output:
             content_text = self._extract_gemini_content_text(obj)
             return self._to_openai_like(custom_id=key, content_text=content_text, status_code=200, error=None)
@@ -1233,4 +1237,3 @@ class Batch:
                 f.write("\n")
 
         print("batch finished, please check before uploading, check check")
-
