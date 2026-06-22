@@ -276,42 +276,29 @@ class Batch:
         self.reasoning = reasoning
         self.batch_path = batch_path
 
-    def translate_gemini_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Translate a Gemini batch prediction line to the OpenAI-like schema used by parser/evaluator.
-
-        Input (Gemini) shape:
-        {
-            "key": "EA_1",
+    def _to_openai_like(self, custom_id: Any, content_text: str, status_code: int = 200, error: Any = None) -> Dict[str, Any]:
+        if not content_text:
+            content_text = "{}"
+        return {
+            "custom_id": str(custom_id) if custom_id is not None else None,
             "response": {
-                "candidates": [{"content": {"parts": [{"text": "..."}]}}]
-            }
-        }
-
-        Output shape:
-        {
-            "custom_id": "EA_1",
-            "response": {
-                "status_code": 200,
-                "body": {"choices": [{"message": {"content": "..."}}]}
+                "status_code": status_code,
+                "body": {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": content_text
+                            }
+                        }
+                    ]
+                },
             },
-            "error": None
+            "error": error,
         }
-        """
-        if not isinstance(obj, dict):
-            return obj
 
-        # Already in expected OpenAI-like format
-        if "custom_id" in obj:
-            return self.translate_Anthropic_output(obj)
-
-        key = obj.get("key")
+    def _extract_gemini_content_text(self, obj: Dict[str, Any]) -> str:
         response = obj.get("response") or {}
         candidates = response.get("candidates") if isinstance(response, dict) else None
-        is_gemini_output = key is not None and ("request" in obj or isinstance(response, dict))
-        if not is_gemini_output:
-            return obj
-
         content_text = ""
         if isinstance(candidates, list):
             for cand in candidates:
@@ -329,27 +316,79 @@ class Batch:
                 if candidate_text:
                     content_text = candidate_text
                     break
+        return content_text
 
-        # Keep empty/malformed generations as empty JSON object so they are counted as missing answers.
-        if not content_text:
-            content_text = "{}"
+    def _extract_anthropic_content_text(self, result: Any) -> str:
+        if not isinstance(result, dict):
+            return ""
 
-        return {
-            "custom_id": str(key),
-            "response": {
-                "status_code": 200,
-                "body": {
-                    "choices": [
-                        {
-                            "message": {
-                                "content": content_text
-                            }
-                        }
-                    ]
-                },
-            },
-            "error": None,
-        }
+        content = result.get("content")
+        if content is None and isinstance(result.get("message"), dict):
+            content = result["message"].get("content")
+
+        if isinstance(content, str):
+            return content.strip()
+
+        text_chunks = []
+        if isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict):
+                    text = part.get("text")
+                    if isinstance(text, str):
+                        text_chunks.append(text)
+                    elif isinstance(part.get("content"), str):
+                        text_chunks.append(part["content"])
+        elif isinstance(content, dict):
+            text = content.get("text")
+            if isinstance(text, str):
+                text_chunks.append(text)
+        return "".join(text_chunks).strip()
+
+    def normalize_batch_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Normalize provider-specific batch output (OpenAI-like, Gemini-like, Anthropic-like)
+        to the OpenAI-like schema used by parser/evaluator.
+        """
+        if not isinstance(obj, dict):
+            return obj
+
+        # OpenAI-like output already in expected schema
+        response = obj.get("response")
+        if (
+            "custom_id" in obj
+            and isinstance(response, dict)
+            and isinstance(response.get("body"), dict)
+            and isinstance(response["body"].get("choices"), list)
+        ):
+            return obj
+
+        # Gemini-style output
+        key = obj.get("key")
+        is_gemini_output = key is not None and isinstance(response, dict)
+        if is_gemini_output:
+            content_text = self._extract_gemini_content_text(obj)
+            return self._to_openai_like(custom_id=key, content_text=content_text, status_code=200, error=None)
+
+        # Anthropic-style output: result -> content -> text
+        result = obj.get("result")
+        if isinstance(result, dict):
+            custom_id = obj.get("custom_id") or obj.get("customId") or obj.get("key")
+            result_type = str(result.get("type") or "").lower()
+            if result_type in {"errored", "error", "failed", "canceled", "cancelled"}:
+                return self._to_openai_like(
+                    custom_id=custom_id,
+                    content_text="{}",
+                    status_code=500,
+                    error=result.get("error") or {"type": result.get("type")},
+                )
+            content_text = self._extract_anthropic_content_text(result)
+            return self._to_openai_like(custom_id=custom_id, content_text=content_text, status_code=200, error=None)
+
+        return obj
+
+    def translate_gemini_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        """Backward-compatible alias for provider-agnostic batch output normalization."""
+        return self.normalize_batch_output(obj)
 
     def parse_batch_jsonl_to_df(self, path: str) -> pd.DataFrame:
         """
@@ -381,7 +420,7 @@ class Batch:
                     print(f"Skipping line {i}: invalid JSON - {e}")
                     continue
 
-                obj = self.translate_gemini_output(obj)
+                obj = self.normalize_batch_output(obj)
 
                 # Guard against missing custom_id; also support key/customId/nested request ids
                 custom_id = obj.get("custom_id")
@@ -1195,55 +1234,3 @@ class Batch:
 
         print("batch finished, please check before uploading, check check")
 
-
-    def translate_Anthropic_output(self, obj: Dict[str, Any]) -> Dict[str, Any]:
-        
-        if not isinstance(obj, dict):
-            return obj
-               
-
-        key = obj.get("custom_id")
-        response = obj.get("response") or {}
-        candidates = response.get("candidates") if isinstance(response, dict) else None
-        is_gemini_output = key is not None and ("request" in obj or isinstance(response, dict))
-        #if not is_gemini_output:
-            #return obj
-
-        content_text = ""
-        if isinstance(candidates, list):
-            for cand in candidates:
-                content = (cand or {}).get("content") or {}
-                parts = content.get("parts") or []
-                if not isinstance(parts, list):
-                    continue
-                text_chunks = []
-                for part in parts:
-                    if isinstance(part, dict):
-                        text = part.get("text")
-                        if isinstance(text, str):
-                            text_chunks.append(text)
-                candidate_text = "".join(text_chunks).strip()
-                if candidate_text:
-                    content_text = candidate_text
-                    break
-
-        # Keep empty/malformed generations as empty JSON object so they are counted as missing answers.
-        if not content_text:
-            content_text = "{}"
-
-        return {
-            "custom_id": str(key),
-            "response": {
-                "status_code": 200,
-                "body": {
-                    "choices": [
-                        {
-                            "message": {
-                                "content": content_text
-                            }
-                        }
-                    ]
-                },
-            },
-            "error": None,
-        }
