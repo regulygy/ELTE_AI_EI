@@ -1,0 +1,55 @@
+batch tracking:
+
+
+HAIKU
+base:
+msgbatch_01R97dBikKEPJjZkVNrMGs6Q
+2. msgbatch_01X6ymwdw3wanm7RDQVnSstD
+4. msgbatch_01AcPM6b2D1jPg8PS5dk4cgF
+3. msgbatch_014S4UzVdjTwpN6vhT6XK4gn
+5. msgbatch_0138jYwyLhKXh2wg6JgdivTe
+
+
+COT
+msgbatch_01NccUxLEj3L29jk2wHpB3rT
+5. msgbatch_01JnjQwanSef6PH5ZG4fUWJ2
+2. msgbatch_01DrMhNTwH8Yhrj33zLUSVmX
+3. msgbatch_01YGtHJCTsW4cZq5UbnDq4sB
+4. msgbatch_01QizvmQi7CD48Mv1vc7mXvx
+
+Some
+msgbatch_011F2M912DAWUP8V5H9n14Kh
+msgbatch_01YHPbqKFtRzRKNHvY5oMUaN
+msgbatch_01VtVktkFooRkf1wJJPchsQr
+msgbatch_01QmRQKfVpKmfKxr4g7PVMqp
+msgbatch_01VGmsQsS2xeTceB9J5Sg8rb
+
+SONETT
+
+base
+msgbatch_01LCtpxjzaA7wsBjBMja7xqv
+msgbatch_01T7FCUPTYXkMN9o33vWyVd8
+
+msgbatch_0191jDnU4YGyD8uQB5eedvg6
+msgbatch_014XpcGXuma8mWjTbXaC22yj
+msgbatch_01FHksXkLYYp6H9CzjrdhbZr
+
+Cot
+msgbatch_015aKZnZiFyWbxSXHeGTJapG
+msgbatch_01Lhy5rhM21jQCZCW7QeQAsF
+msgbatch_01MuugtkFBWjaU13viW1mopa
+msgbatch_01HNryyVF3wMetKAs3QNc3Mv
+msgbatch_01AMSES6rf2XmSRGtxJVdGwr
+
+
+
+Some
+
+msgbatch_01WgUbFCjruKvq7yJztGFBmQ
+msgbatch_01Erm5UYh9aAYjwapCfbRiab
+msgbatch_017maPNrcDwgfDuFpdJoduy3
+msgbatch_01HZNSYVHeujBoqHXe3RThV6
+msgbatch_01CasXjrMjguujQtYbSkQ6gj
+
+
+
