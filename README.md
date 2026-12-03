@@ -1,4 +1,4 @@
-# Welcome
+# Welcome!
 ## This is the repository for the (soon to be) paper:
 ## Large Language Model’s Emotional Intelligence: A Closer Look at Situational Capabilities and the Effects of Chain of Thought
 
